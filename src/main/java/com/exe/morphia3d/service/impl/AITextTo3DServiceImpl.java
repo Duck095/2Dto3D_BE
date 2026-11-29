@@ -6,8 +6,8 @@ import com.exe.morphia3d.dto.response.AITextTo3DResponse;
 import com.exe.morphia3d.service.AITextTo3DService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -21,12 +21,18 @@ import java.util.Map;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class AITextTo3DServiceImpl implements AITextTo3DService {
 
     private final RestTemplate restTemplate;
     private final AITextTo3DProperties properties;
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+    public AITextTo3DServiceImpl(
+            @Qualifier("aiTextTo3DRestTemplate") RestTemplate restTemplate,
+            AITextTo3DProperties properties) {
+        this.restTemplate = restTemplate;
+        this.properties = properties;
+    }
 
     @Override
     public AITextTo3DResponse generate(AITextTo3DRequest request) {

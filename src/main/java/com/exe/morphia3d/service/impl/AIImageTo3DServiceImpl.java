@@ -6,8 +6,8 @@ import com.exe.morphia3d.dto.response.AIImageTo3DResponse;
 import com.exe.morphia3d.service.AIImageTo3DService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -25,12 +25,18 @@ import java.util.Map;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class AIImageTo3DServiceImpl implements AIImageTo3DService {
 
     private final RestTemplate restTemplate;
     private final AIImageTo3DProperties properties;
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+    public AIImageTo3DServiceImpl(
+            @Qualifier("aiImageTo3DRestTemplate") RestTemplate restTemplate,
+            AIImageTo3DProperties properties) {
+        this.restTemplate = restTemplate;
+        this.properties = properties;
+    }
 
     @Override
     public AIImageTo3DResponse generate(MultipartFile imageFile, AIImageTo3DRequest request) {
