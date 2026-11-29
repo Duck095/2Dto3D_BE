@@ -5,7 +5,7 @@ import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 @Data
-public class AIGenerateRequest {
+public class AITextTo3DRequest {
 
     @NotBlank(message = "Prompt không được để trống")
     @Size(max = 2000, message = "Prompt tối đa 2000 ký tự")
@@ -13,7 +13,5 @@ public class AIGenerateRequest {
 
     private String model;
 
-    private Integer width;
-
-    private Integer height;
+    private Integer quality;
 }

@@ -8,13 +8,13 @@ import org.springframework.web.client.RestTemplate;
 import java.time.Duration;
 
 @Configuration
-public class AIGenerateConfig {
+public class AITextTo3DConfig {
 
     @Bean
-    public RestTemplate aiGenerateRestTemplate() {
+    public RestTemplate aiTextTo3DRestTemplate() {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout((int) Duration.ofSeconds(10).toMillis());
-        factory.setReadTimeout((int) Duration.ofSeconds(30).toMillis());
+        factory.setReadTimeout((int) Duration.ofSeconds(60).toMillis());
         return new RestTemplate(factory);
     }
 }

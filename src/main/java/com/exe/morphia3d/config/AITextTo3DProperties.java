@@ -4,13 +4,13 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
 @Component
-@ConfigurationProperties(prefix = "ai.generate")
-public class AIGenerateProperties {
+@ConfigurationProperties(prefix = "ai.text-to-3d")
+public class AITextTo3DProperties {
 
     private String apiUrl = "https://api.example.com/v1";
     private String apiKey = "msy_e5Su3fpkh7xDthAPQhFKYi2I8VNY27tVCrgy";
     private int connectTimeoutMillis = 10000;
-    private int readTimeoutMillis = 30000;
+    private int readTimeoutMillis = 60000;
 
     public String getApiUrl() {
         return apiUrl;
