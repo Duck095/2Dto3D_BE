@@ -65,9 +65,9 @@ class ProductCatalogMediaBatchIntegrationTest {
 
         var response = products.getProducts(0, 20, null, null, "newest");
 
-        assertThat(response.items()).hasSize(6);
-        assertThat(response.items()).allSatisfy(item ->
-                assertThat(item.thumbnailUrl()).contains("/image/upload/v1/").endsWith(".webp"));
+        assertThat(response.getContent()).hasSize(6);
+        assertThat(response.getContent()).allSatisfy(item ->
+                assertThat(item.getFilePath3d()).contains("/image/upload/v1/").endsWith(".webp"));
         long listQueryCount = statistics.getPrepareStatementCount();
         assertThat(listQueryCount)
                 .as("cold product page plus set-wise image/media metadata query")
@@ -77,12 +77,12 @@ class ProductCatalogMediaBatchIntegrationTest {
         entityManager.clear();
         statistics.clear();
 
-        var detail = products.getProduct(response.items().get(0).id());
+        var detail = products.getProduct(response.getContent().get(0).getId());
 
-        assertThat(detail.images()).hasSize(2);
-        assertThat(detail.images()).extracting(image -> image.url())
+        assertThat(detail.getModelImages()).hasSize(2);
+        assertThat(detail.getModelImages()).extracting(image -> image.getImagePath())
                 .allSatisfy(url -> assertThat(url).startsWith("https://res.cloudinary.com/test-cloud/image/upload/v1/"));
-        assertThat(detail.model3dUrl()).startsWith("https://res.cloudinary.com/test-cloud/raw/upload/v1/");
+        assertThat(detail.getFilePath3d()).startsWith("https://res.cloudinary.com/test-cloud/raw/upload/v1/");
         long detailQueryCount = statistics.getPrepareStatementCount();
         assertThat(detailQueryCount)
                 .as("cold product row, model media, image batch, and parts queries")

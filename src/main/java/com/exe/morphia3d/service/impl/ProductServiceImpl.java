@@ -1,10 +1,10 @@
 package com.exe.morphia3d.service.impl;
 
-import com.exe.morphia3d.dto.response.PaginatedProductResponse;
-import com.exe.morphia3d.dto.response.ProductDetailResponse;
-import com.exe.morphia3d.dto.response.ProductImageResponse;
-import com.exe.morphia3d.dto.response.ProductPartResponse;
-import com.exe.morphia3d.dto.response.ProductSummaryResponse;
+import com.exe.morphia3d.dto.response.ColorResponse;
+import com.exe.morphia3d.dto.response.ModelImageResponse;
+import com.exe.morphia3d.dto.response.ModelPartResponse;
+import com.exe.morphia3d.dto.response.ModelResponse;
+import com.exe.morphia3d.dto.response.PageDTO;
 import com.exe.morphia3d.entity.MediaAsset;
 import com.exe.morphia3d.entity.Model3d;
 import com.exe.morphia3d.entity.ModelImage;
@@ -30,6 +30,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class ProductServiceImpl implements ProductService {
@@ -60,7 +61,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional(readOnly = true)
-    public PaginatedProductResponse getProducts(int page, int size, String query, String category, String sort) {
+    public PageDTO<ModelResponse> getProducts(int page, int size, String query, String category, String sort) {
         validatePageAndSize(page, size);
         String normalizedQuery = normalizeFilter(query, "q");
         String normalizedCategory = normalizeFilter(category, "category");
@@ -75,44 +76,97 @@ public class ProductServiceImpl implements ProductService {
                 thumbnails.putIfAbsent(image.getModel().getId(), image);
             }
         }
-        List<ProductSummaryResponse> items = results.getContent().stream()
+        List<ModelResponse> items = results.getContent().stream()
                 .map(model -> toSummary(model, thumbnails.get(model.getId())))
                 .toList();
-        return new PaginatedProductResponse(items, results.getNumber(), results.getSize(),
-                results.getTotalElements(), results.getTotalPages());
+        return PageDTO.<Model3d, ModelResponse>from(
+                results.getContent().stream(),
+                model -> toSummary(model, thumbnails.get(model.getId())),
+                results.getNumber(), results.getSize(), results.getTotalElements(),
+                results.getTotalPages(), results.isFirst(), results.isLast());
     }
 
     @Override
     @Transactional(readOnly = true)
-    public ProductDetailResponse getProduct(Integer id) {
+    public ModelResponse getProduct(Integer id) {
         if (id == null || id < 1) throw notFound();
         Model3d model = modelRepository.findByIdAndSourceTypeAndStatus(
                         id, ModelType.DESIGNER_MODEL, ModelStatus.ACTIVE)
                 .orElseThrow(this::notFound);
-        List<ProductImageResponse> images = imageRepository.findByModel_IdOrderByIsPrimaryDescIdAsc(id).stream()
+        List<ModelImageResponse> images = imageRepository.findByModel_IdOrderByIsPrimaryDescIdAsc(id).stream()
                 .map(this::toImageResponse)
                 .toList();
-        List<ProductPartResponse> parts = partRepository.findByModel_IdOrderByIdAsc(id).stream()
-                .map(part -> new ProductPartResponse(part.getPartName(), part.getPartKey()))
+        List<ModelPartResponse> parts = partRepository.findByModel_IdOrderByIdAsc(id).stream()
+                .map(part -> toPartResponse(part))
                 .toList();
 
-        return new ProductDetailResponse(model.getId(), model.getName(), model.getSlug(), model.getDescription(),
-                model.getCategory(), images, resolveModelUrl(model), model.getSizeXMm(),
-                model.getSizeYMm(), model.getSizeZMm(), parts);
+        return ModelResponse.builder()
+                .id(model.getId())
+                .sourceType(model.getSourceType())
+                .userId(model.getUser() != null ? model.getUser().getId() : null)
+                .slug(model.getSlug())
+                .name(model.getName())
+                .description(model.getDescription())
+                .filePath3d(resolveModelUrl(model))
+                .sizeXMm(model.getSizeXMm())
+                .sizeYMm(model.getSizeYMm())
+                .sizeZMm(model.getSizeZMm())
+                .volumeCm3(calcVolume(model.getSizeXMm(), model.getSizeYMm(), model.getSizeZMm()))
+                .category(model.getCategory())
+                .status(model.getStatus())
+                .createdAt(model.getCreatedAt())
+                .modelParts(parts)
+                .modelImages(images)
+                .build();
     }
 
-    private ProductSummaryResponse toSummary(Model3d model, ModelImage thumbnail) {
+    private ModelResponse toSummary(Model3d model, ModelImage thumbnail) {
         String description = model.getDescription();
         if (description != null && description.length() > SUMMARY_DESCRIPTION_LENGTH) {
             description = description.substring(0, SUMMARY_DESCRIPTION_LENGTH);
         }
-        return new ProductSummaryResponse(model.getId(), model.getName(), model.getSlug(), description,
-                model.getCategory(), thumbnail == null ? null : resolveImageUrl(thumbnail));
+        return ModelResponse.builder()
+                .id(model.getId())
+                .sourceType(model.getSourceType())
+                .userId(model.getUser() != null ? model.getUser().getId() : null)
+                .slug(model.getSlug())
+                .name(model.getName())
+                .description(description)
+                .filePath3d(thumbnail != null ? resolveImageUrl(thumbnail) : null)
+                .sizeXMm(model.getSizeXMm())
+                .sizeYMm(model.getSizeYMm())
+                .sizeZMm(model.getSizeZMm())
+                .volumeCm3(calcVolume(model.getSizeXMm(), model.getSizeYMm(), model.getSizeZMm()))
+                .category(model.getCategory())
+                .status(model.getStatus())
+                .createdAt(model.getCreatedAt())
+                .build();
     }
 
-    private ProductImageResponse toImageResponse(ModelImage image) {
-        return new ProductImageResponse(image.getId(), resolveImageUrl(image),
-                Boolean.TRUE.equals(image.getIsPrimary()));
+    private ModelImageResponse toImageResponse(ModelImage image) {
+        return ModelImageResponse.builder()
+                .id(image.getId())
+                .imagePath(resolveImageUrl(image))
+                .isPrimary(image.getIsPrimary())
+                .uploadedAt(image.getUploadedAt())
+                .build();
+    }
+
+    private ModelPartResponse toPartResponse(com.exe.morphia3d.entity.ModelPart part) {
+        ColorResponse color = null;
+        if (part.getColor() != null) {
+            color = ColorResponse.builder()
+                    .colorId(part.getColor().getId())
+                    .name(part.getColor().getName())
+                    .hexCode(part.getColor().getHexCode())
+                    .build();
+        }
+        return ModelPartResponse.builder()
+                .id(part.getId())
+                .partName(part.getPartName())
+                .partKey(part.getPartKey())
+                .color(color)
+                .build();
     }
 
     private String resolveImageUrl(ModelImage image) {
@@ -135,6 +189,11 @@ public class ProductServiceImpl implements ProductService {
         if (path == null || path.isBlank()) return null;
         String resolved = modelUrlResolver.resolve(path);
         return resolved == null || resolved.isBlank() ? null : resolved;
+    }
+
+    private Double calcVolume(Double x, Double y, Double z) {
+        if (x == null || y == null || z == null) return null;
+        return x * y * z / 1000.0;
     }
 
     private void validatePageAndSize(int page, int size) {

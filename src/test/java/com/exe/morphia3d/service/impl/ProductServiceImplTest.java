@@ -1,7 +1,10 @@
 package com.exe.morphia3d.service.impl;
 
-import com.exe.morphia3d.dto.response.PaginatedProductResponse;
-import com.exe.morphia3d.dto.response.ProductDetailResponse;
+import com.exe.morphia3d.dto.response.ColorResponse;
+import com.exe.morphia3d.dto.response.ModelImageResponse;
+import com.exe.morphia3d.dto.response.ModelPartResponse;
+import com.exe.morphia3d.dto.response.ModelResponse;
+import com.exe.morphia3d.dto.response.PageDTO;
 import com.exe.morphia3d.entity.MediaAsset;
 import com.exe.morphia3d.entity.Model3d;
 import com.exe.morphia3d.entity.ModelImage;
@@ -135,9 +138,9 @@ class ProductServiceImplTest {
         when(imageRepository.findByModel_IdInOrderByIsPrimaryDescIdAsc(List.of(1, 2, 3)))
                 .thenReturn(pageImages);
 
-        PaginatedProductResponse response = productService.getProducts(0, 10, null, null, "newest");
+        PageDTO<ModelResponse> response = productService.getProducts(0, 10, null, null, "newest");
 
-        assertThat(response.items()).extracting(item -> item.thumbnailUrl())
+        assertThat(response.getContent()).extracting(item -> item.getFilePath3d())
                 .containsExactly("https://media.example/image/upload/primary-chair",
                         "https://media.example/image/upload/first-table", null);
         verify(imageRepository, times(1)).findByModel_IdInOrderByIsPrimaryDescIdAsc(List.of(1, 2, 3));
@@ -155,13 +158,13 @@ class ProductServiceImplTest {
         when(partRepository.findByModel_IdOrderByIdAsc(7)).thenReturn(List.of());
         when(modelUrlResolver.resolve("chair-model")).thenReturn("https://media.example/raw/chair-model");
 
-        ProductDetailResponse detail = productService.getProduct(7);
+        ModelResponse detail = productService.getProduct(7);
 
-        assertThat(detail.images()).hasSize(2);
-        assertThat(detail.images().get(0).url()).isEqualTo("https://media.example/image/upload/primary-chair");
-        assertThat(detail.images().get(0).primary()).isTrue();
-        assertThat(detail.images().get(1).url()).isEqualTo("https://media.example/image/upload/secondary-chair");
-        assertThat(detail.model3dUrl()).isEqualTo("https://media.example/raw/chair-model");
+        assertThat(detail.getModelImages()).hasSize(2);
+        assertThat(detail.getModelImages().get(0).getImagePath()).isEqualTo("https://media.example/image/upload/primary-chair");
+        assertThat(detail.getModelImages().get(0).getIsPrimary()).isTrue();
+        assertThat(detail.getModelImages().get(1).getImagePath()).isEqualTo("https://media.example/image/upload/secondary-chair");
+        assertThat(detail.getFilePath3d()).isEqualTo("https://media.example/raw/chair-model");
 
         Model3d modelWithoutFile = model(8, "Table");
         when(modelRepository.findByIdAndSourceTypeAndStatus(8, ModelType.DESIGNER_MODEL, ModelStatus.ACTIVE))
@@ -169,7 +172,7 @@ class ProductServiceImplTest {
         when(imageRepository.findByModel_IdOrderByIsPrimaryDescIdAsc(8)).thenReturn(List.of());
         when(partRepository.findByModel_IdOrderByIdAsc(8)).thenReturn(List.of());
 
-        assertThat(productService.getProduct(8).model3dUrl()).isNull();
+        assertThat(productService.getProduct(8).getFilePath3d()).isNull();
     }
 
     @Test
@@ -190,11 +193,11 @@ class ProductServiceImplTest {
         when(mediaUrlResolver.resolve(imageAsset, MediaKind.IMAGE))
                 .thenReturn("https://res.cloudinary.com/test-cloud/image/upload/v4/" + imageAsset.getPublicId() + ".webp");
 
-        ProductDetailResponse response = productService.getProduct(9);
+        ModelResponse response = productService.getProduct(9);
 
-        assertThat(response.model3dUrl()).isEqualTo(
+        assertThat(response.getFilePath3d()).isEqualTo(
                 "https://res.cloudinary.com/test-cloud/raw/upload/v3/" + modelAsset.getPublicId());
-        assertThat(response.images()).extracting(imageResponse -> imageResponse.url()).containsExactly(
+        assertThat(response.getModelImages()).extracting(imageResponse -> imageResponse.getImagePath()).containsExactly(
                 "https://res.cloudinary.com/test-cloud/image/upload/v4/" + imageAsset.getPublicId() + ".webp");
         verify(mediaUrlResolver).resolve(modelAsset, MediaKind.MODEL_3D);
         verify(mediaUrlResolver).resolve(imageAsset, MediaKind.IMAGE);
@@ -217,10 +220,10 @@ class ProductServiceImplTest {
         when(mediaUrlResolver.resolve(invalidModelAsset, MediaKind.MODEL_3D)).thenReturn(null);
         when(mediaUrlResolver.resolve(invalidImageAsset, MediaKind.IMAGE)).thenReturn(null);
 
-        ProductDetailResponse response = productService.getProduct(10);
+        ModelResponse response = productService.getProduct(10);
 
-        assertThat(response.model3dUrl()).isNull();
-        assertThat(response.images().get(0).url()).isNull();
+        assertThat(response.getFilePath3d()).isNull();
+        assertThat(response.getModelImages().get(0).getImagePath()).isNull();
         verifyNoInteractions(modelUrlResolver);
     }
 
@@ -236,7 +239,7 @@ class ProductServiceImplTest {
         when(imageRepository.findByModel_IdInOrderByIsPrimaryDescIdAsc(List.of(11))).thenReturn(List.of(image));
         when(mediaUrlResolver.resolve(invalidAsset, MediaKind.IMAGE)).thenReturn(null);
 
-        assertThat(productService.getProducts(0, 10, null, null, "newest").items().get(0).thumbnailUrl()).isNull();
+        assertThat(productService.getProducts(0, 10, null, null, "newest").getContent().get(0).getFilePath3d()).isNull();
     }
 
     private MediaAsset mediaAsset(Long id, MediaKind kind, String format, String resourceType) {

@@ -1,7 +1,7 @@
 package com.exe.morphia3d.controller;
 
-import com.exe.morphia3d.dto.response.PaginatedProductResponse;
-import com.exe.morphia3d.dto.response.ProductDetailResponse;
+import com.exe.morphia3d.dto.response.ModelResponse;
+import com.exe.morphia3d.dto.response.PageDTO;
 import com.exe.morphia3d.service.ProductService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -14,7 +14,7 @@ public class ProductController {
     private final ProductService productService;
 
     @GetMapping
-    public ResponseEntity<PaginatedProductResponse> getProducts(
+    public ResponseEntity<PageDTO<ModelResponse>> getProducts(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "12") int size,
             @RequestParam(required = false) String q,
@@ -24,7 +24,7 @@ public class ProductController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ProductDetailResponse> getProduct(@PathVariable Integer id) {
+    public ResponseEntity<ModelResponse> getProduct(@PathVariable Integer id) {
         return ResponseEntity.ok(productService.getProduct(id));
     }
 }

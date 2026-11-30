@@ -4,7 +4,7 @@ import com.exe.morphia3d.dto.request.ChangeStaffStatusRequest;
 import com.exe.morphia3d.dto.request.CreateStaffProfileRequest;
 import com.exe.morphia3d.dto.request.UpdateStaffProfileRequest;
 import com.exe.morphia3d.dto.response.MyStaffProfileResponse;
-import com.exe.morphia3d.dto.response.StaffPageResponse;
+import com.exe.morphia3d.dto.response.PageDTO;
 import com.exe.morphia3d.dto.response.StaffProfileResponse;
 import com.exe.morphia3d.entity.StaffProfile;
 import com.exe.morphia3d.entity.StaffProfileAudit;
@@ -42,7 +42,7 @@ public class StaffManagementService {
     private final UserRepository users;
 
     @Transactional(readOnly = true)
-    public StaffPageResponse list(String query, StaffStatus status, String department, int page, int size) {
+    public PageDTO<StaffProfileResponse> list(String query, StaffStatus status, String department, int page, int size) {
         PageRequest pageable = PageRequest.of(page, size,
                 Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
         String normalizedQuery = normalizeFilter(query);
@@ -67,7 +67,11 @@ public class StaffManagementService {
             return criteriaBuilder.and(predicates.toArray(Predicate[]::new));
         };
         Page<StaffProfile> results = staffProfiles.findAll(filters, pageable);
-        return StaffPageResponse.from(results);
+        return PageDTO.<StaffProfile, StaffProfileResponse>from(
+                results.getContent().stream(),
+                StaffProfileResponse::from,
+                results.getNumber(), results.getSize(), results.getTotalElements(),
+                results.getTotalPages(), results.isFirst(), results.isLast());
     }
 
     private String containsPattern(String value) {

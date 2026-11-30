@@ -1,8 +1,7 @@
 package com.exe.morphia3d.controller;
 
-import com.exe.morphia3d.dto.response.PaginatedProductResponse;
-import com.exe.morphia3d.dto.response.ProductDetailResponse;
-import com.exe.morphia3d.dto.response.ProductSummaryResponse;
+import com.exe.morphia3d.dto.response.ModelResponse;
+import com.exe.morphia3d.dto.response.PageDTO;
 import com.exe.morphia3d.service.ProductService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,17 +36,30 @@ class ProductControllerTest {
 
     @Test
     void listMapsQueryParametersAndReturnsPaginatedDtoContract() throws Exception {
+        PageDTO<ModelResponse> page = new PageDTO<>();
+        page.setPage(1);
+        page.setSize(8);
+        page.setTotalElements(9);
+        page.setTotalPages(2);
+        page.setFirst(false);
+        page.setLast(false);
+        page.setContent(List.of(ModelResponse.builder()
+                .id(3)
+                .name("Chair")
+                .slug("chair")
+                .description("Short description")
+                .category("Furniture")
+                .build()));
+
         when(productService.getProducts(1, 8, "chair", "Furniture", "name_asc"))
-                .thenReturn(new PaginatedProductResponse(
-                        List.of(new ProductSummaryResponse(3, "Chair", "chair", "Short description", "Furniture", null)),
-                        1, 8, 9, 2));
+                .thenReturn(page);
 
         mockMvc.perform(get("/api/products").param("page", "1").param("size", "8")
                         .param("q", "chair").param("category", "Furniture").param("sort", "name_asc"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items[0].id").value(3))
-                .andExpect(jsonPath("$.items[0].thumbnailUrl").doesNotExist())
-                .andExpect(jsonPath("$.items[0].sourceType").doesNotExist())
+                .andExpect(jsonPath("$.content[0].id").value(3))
+                .andExpect(jsonPath("$.content[0].name").value("Chair"))
+                .andExpect(jsonPath("$.content[0].category").value("Furniture"))
                 .andExpect(jsonPath("$.page").value(1))
                 .andExpect(jsonPath("$.size").value(8))
                 .andExpect(jsonPath("$.totalElements").value(9))
@@ -57,17 +69,22 @@ class ProductControllerTest {
     }
 
     @Test
-    void detailMapsIdAndReturnsDedicatedDto() throws Exception {
-        when(productService.getProduct(3)).thenReturn(
-                new ProductDetailResponse(3, "Chair", "chair", "Full description", "Furniture",
-                        List.of(), null, 10.0, 20.0, 30.0, List.of()));
+    void detailMapsIdAndReturnsModelResponse() throws Exception {
+        when(productService.getProduct(3)).thenReturn(ModelResponse.builder()
+                .id(3)
+                .name("Chair")
+                .slug("chair")
+                .description("Full description")
+                .category("Furniture")
+                .build());
 
         mockMvc.perform(get("/api/products/3"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(3))
-                .andExpect(jsonPath("$.model3dUrl").doesNotExist())
-                .andExpect(jsonPath("$.images").isArray())
-                .andExpect(jsonPath("$.user").doesNotExist());
+                .andExpect(jsonPath("$.name").value("Chair"))
+                .andExpect(jsonPath("$.category").value("Furniture"))
+                .andExpect(jsonPath("$.modelParts").isArray())
+                .andExpect(jsonPath("$.modelImages").isArray());
 
         verify(productService).getProduct(3);
     }

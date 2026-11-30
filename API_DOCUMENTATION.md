@@ -200,16 +200,18 @@ PENDING_UPLOAD, UPLOADING, READY, ATTACHED, CLEANUP_PENDING, CLEANUP_LEASED, DEL
 | `category` | String | `null` | Không | Lọc theo thể loại |
 | `sort` | String | `"newest"` | Không | Tiêu chí sắp xếp |
 
-**Response** (`PaginatedProductResponse`) – HTTP 200
+**Response** (`PageDTO<ModelResponse>`) – HTTP 200
 | Trường | Kiểu | Mô tả |
 |--------|------|-------|
-| `items` | List<ProductSummaryResponse> | Danh sách sản phẩm trang hiện tại |
+| `content` | List<ModelResponse> | Danh sách sản phẩm trang hiện tại |
 | `page` | int | Số trang hiện tại |
 | `size` | int | Kích thước trang |
 | `totalElements` | long | Tổng số sản phẩm |
 | `totalPages` | int | Tổng số trang |
+| `first` | boolean | Có phải trang đầu không |
+| `last` | boolean | Có phải trang cuối không |
 
-`ProductSummaryResponse`:
+`ModelResponse` (các trường chính trong danh sách):
 | Trường | Kiểu | Mô tả |
 |--------|------|-------|
 | `id` | Integer | ID sản phẩm |
@@ -217,25 +219,33 @@ PENDING_UPLOAD, UPLOADING, READY, ATTACHED, CLEANUP_PENDING, CLEANUP_LEASED, DEL
 | `slug` | String | Slug (đường dẫn thân thiện) |
 | `description` | String | Mô tả ngắn |
 | `category` | String | Thể loại |
-| `thumbnailUrl` | String | URL ảnh đại diện |
+| `filePath3d` | String | URL ảnh đại diện / file 3D |
+| `sizeXMm` | Double | Kích thước X (mm) |
+| `sizeYMm` | Double | Kích thước Y (mm) |
+| `sizeZMm` | Double | Kích thước Z (mm) |
 
 **Ví dụ response:**
 ```json
 {
-  "items": [
+  "content": [
     {
       "id": 101,
       "name": "Mô hình túi xách 3D",
       "slug": "mo-hinh-tui-xach-3d",
       "description": "Túi xách in 3D chất lượng cao",
       "category": "Phụ kiện",
-      "thumbnailUrl": "https://cdn.example.com/images/tui-xach-thumb.jpg"
+      "filePath3d": "https://cdn.example.com/images/tui-xach-thumb.jpg",
+      "sizeXMm": 120.0,
+      "sizeYMm": 80.0,
+      "sizeZMm": 40.0
     }
   ],
   "page": 0,
   "size": 12,
   "totalElements": 45,
-  "totalPages": 4
+  "totalPages": 4,
+  "first": true,
+  "last": false
 }
 ```
 
@@ -246,7 +256,8 @@ PENDING_UPLOAD, UPLOADING, READY, ATTACHED, CLEANUP_PENDING, CLEANUP_LEASED, DEL
 
 **Path Variable:** `id` (Integer)
 
-**Response** (`ProductDetailResponse`) – HTTP 200
+**Response** (`ModelResponse`) – HTTP 200
+
 | Trường | Kiểu | Mô tả |
 |--------|------|-------|
 | `id` | Integer | ID sản phẩm |
@@ -254,25 +265,15 @@ PENDING_UPLOAD, UPLOADING, READY, ATTACHED, CLEANUP_PENDING, CLEANUP_LEASED, DEL
 | `slug` | String | Slug |
 | `description` | String | Mô tả |
 | `category` | String | Thể loại |
-| `images` | List<ProductImageResponse> | Danh sách ảnh sản phẩm |
-| `model3dUrl` | String | URL file mô hình 3D |
+| `modelImages` | List<ModelImageResponse> | Danh sách ảnh sản phẩm |
+| `filePath3d` | String | URL file mô hình 3D |
 | `sizeXMm` | Double | Kích thước X (mm) |
 | `sizeYMm` | Double | Kích thước Y (mm) |
 | `sizeZMm` | Double | Kích thước Z (mm) |
-| `modelParts` | List<ProductPartResponse> | Danh sách các bộ phận / phần |
-
-`ProductImageResponse`:
-| Trường | Kiểu | Mô tả |
-|--------|------|-------|
-| `id` | Integer | ID ảnh |
-| `url` | String | URL ảnh |
-| `primary` | boolean | Có phải ảnh chính không |
-
-`ProductPartResponse`:
-| Trường | Kiểu | Mô tả |
-|--------|------|-------|
-| `name` | String | Tên phần |
-| `key` | String | Mã phần |
+| `volumeCm3` | Double | Thể tích (cm³) |
+| `modelParts` | List<ModelPartResponse> | Danh sách các bộ phận / phần |
+| `status` | String | Trạng thái (PENDING/ACTIVE/INACTIVE) |
+| `createdAt` | LocalDateTime | Ngày tạo |
 
 **Ví dụ response:**
 ```json
@@ -282,18 +283,21 @@ PENDING_UPLOAD, UPLOADING, READY, ATTACHED, CLEANUP_PENDING, CLEANUP_LEASED, DEL
   "slug": "mo-hinh-tui-xach-3d",
   "description": "Túi xách in 3D chất lượng cao",
   "category": "Phụ kiện",
-  "images": [
-    { "id": 1, "url": "https://cdn.example.com/images/tui-1.jpg", "primary": true },
-    { "id": 2, "url": "https://cdn.example.com/images/tui-2.jpg", "primary": false }
-  ],
-  "model3dUrl": "https://cdn.example.com/models/tui-xach.glb",
+  "filePath3d": "https://cdn.example.com/models/tui-xach.glb",
   "sizeXMm": 120.0,
   "sizeYMm": 80.0,
   "sizeZMm": 40.0,
+  "volumeCm3": 384.0,
+  "modelImages": [
+    { "id": 1, "imagePath": "https://cdn.example.com/images/tui-1.jpg", "isPrimary": true },
+    { "id": 2, "imagePath": "https://cdn.example.com/images/tui-2.jpg", "isPrimary": false }
+  ],
   "modelParts": [
-    { "name": "Mềm túi", "key": "body" },
-    { "name": "Vây đeo", "key": "strap" }
-  ]
+    { "id": 1, "partName": "Mềm túi", "partKey": "body", "color": { "colorId": 1, "name": "Đen", "hexCode": "#000000" } },
+    { "id": 2, "partName": "Vây đeo", "partKey": "strap", "color": { "colorId": 2, "name": "Đỏ", "hexCode": "#FF0000" } }
+  ],
+  "status": "ACTIVE",
+  "createdAt": "2026-11-25T08:30:00"
 }
 ```
 
@@ -370,15 +374,17 @@ PENDING_UPLOAD, UPLOADING, READY, ATTACHED, CLEANUP_PENDING, CLEANUP_LEASED, DEL
 | `category` | String | `null` | Không | Lọc theo thể loại |
 | `sort` | String | `"newest"` | Không | Tiêu chí sắp xếp |
 
-**Response** (`PaginatedProductResponse`) – HTTP 200
+**Response** (`PageDTO<ModelResponse>`) – HTTP 200
 
 | Trường | Kiểu | Mô tả |
 |--------|------|-------|
-| `items` | List<ProductSummaryResponse> | Danh sách sản phẩm trang hiện tại |
+| `content` | List<ModelResponse> | Danh sách sản phẩm trang hiện tại |
 | `page` | int | Số trang hiện tại |
 | `size` | int | Kích thước trang |
 | `totalElements` | long | Tổng số sản phẩm |
 | `totalPages` | int | Tổng số trang |
+| `first` | boolean | Có phải trang đầu không |
+| `last` | boolean | Có phải trang cuối không |
 
 ---
 
@@ -387,7 +393,7 @@ PENDING_UPLOAD, UPLOADING, READY, ATTACHED, CLEANUP_PENDING, CLEANUP_LEASED, DEL
 
 **Path Variable:** `id` (Integer)
 
-**Response** (`ProductDetailResponse`) – HTTP 200
+**Response** (`ModelResponse`) – HTTP 200
 
 | Trường | Kiểu | Mô tả |
 |--------|------|-------|
@@ -396,12 +402,40 @@ PENDING_UPLOAD, UPLOADING, READY, ATTACHED, CLEANUP_PENDING, CLEANUP_LEASED, DEL
 | `slug` | String | Slug |
 | `description` | String | Mô tả |
 | `category` | String | Thể loại |
-| `images` | List<ProductImageResponse> | Danh sách ảnh sản phẩm |
-| `model3dUrl` | String | URL file mô hình 3D |
+| `modelImages` | List<ModelImageResponse> | Danh sách ảnh sản phẩm |
+| `filePath3d` | String | URL file mô hình 3D |
 | `sizeXMm` | Double | Kích thước X (mm) |
 | `sizeYMm` | Double | Kích thước Y (mm) |
 | `sizeZMm` | Double | Kích thước Z (mm) |
-| `modelParts` | List<ProductPartResponse> | Danh sách các bộ phận / phần |
+| `volumeCm3` | Double | Thể tích (cm³) |
+| `modelParts` | List<ModelPartResponse> | Danh sách các bộ phận / phần |
+| `status` | String | Trạng thái (PENDING/ACTIVE/INACTIVE) |
+| `createdAt` | LocalDateTime | Ngày tạo |
+| `userId` | Integer | ID người dùng tạo |
+| `sourceType` | String | Loại nguồn (DESIGNER_MODEL/AI_MODEL/CUSTOMER_CUSTOMIZED) |
+
+`ModelImageResponse`:
+| Trường | Kiểu | Mô tả |
+|--------|------|-------|
+| `id` | Integer | ID ảnh |
+| `imagePath` | String | URL ảnh |
+| `isPrimary` | boolean | Có phải ảnh chính không |
+| `uploadedAt` | LocalDateTime | Ngày tải lên |
+
+`ModelPartResponse`:
+| Trường | Kiểu | Mô tả |
+|--------|------|-------|
+| `id` | Integer | ID bộ phận |
+| `partName` | String | Tên phần |
+| `partKey` | String | Mã phần |
+| `color` | ColorResponse | Màu sắc |
+
+`ColorResponse`:
+| Trường | Kiểu | Mô tả |
+|--------|------|-------|
+| `colorId` | Integer | ID màu |
+| `name` | String | Tên màu |
+| `hexCode` | String | Mã màu hex |
 
 **Ví dụ response:**
 ```json
@@ -411,18 +445,23 @@ PENDING_UPLOAD, UPLOADING, READY, ATTACHED, CLEANUP_PENDING, CLEANUP_LEASED, DEL
   "slug": "mo-hinh-tui-xach-3d",
   "description": "Túi xách in 3D chất lượng cao",
   "category": "Phụ kiện",
-  "images": [
-    { "id": 1, "url": "https://cdn.example.com/images/tui-1.jpg", "primary": true },
-    { "id": 2, "url": "https://cdn.example.com/images/tui-2.jpg", "primary": false }
-  ],
-  "model3dUrl": "https://cdn.example.com/models/tui-xach.glb",
+  "filePath3d": "https://cdn.example.com/models/tui-xach.glb",
   "sizeXMm": 120.0,
   "sizeYMm": 80.0,
   "sizeZMm": 40.0,
+  "volumeCm3": 384.0,
+  "modelImages": [
+    { "id": 1, "imagePath": "https://cdn.example.com/images/tui-1.jpg", "isPrimary": true },
+    { "id": 2, "imagePath": "https://cdn.example.com/images/tui-2.jpg", "isPrimary": false }
+  ],
   "modelParts": [
-    { "name": "Mềm túi", "key": "body" },
-    { "name": "Vây đeo", "key": "strap" }
-  ]
+    { "id": 1, "partName": "Mềm túi", "partKey": "body", "color": { "colorId": 1, "name": "Đen", "hexCode": "#000000" } },
+    { "id": 2, "partName": "Vây đeo", "partKey": "strap", "color": { "colorId": 2, "name": "Đỏ", "hexCode": "#FF0000" } }
+  ],
+  "status": "ACTIVE",
+  "createdAt": "2026-11-25T08:30:00",
+  "userId": 10,
+  "sourceType": "DESIGNER_MODEL"
 }
 ```
 
@@ -995,7 +1034,7 @@ Ví dụ: `"ADMIN"`, `"USER"`, `"DESIGNER"`
 | `page` | int | `0` | Trang |
 | `size` | int | `20` (min 1, max 100) | Kích thước trang |
 
-**Response** (`StaffPageResponse`) – HTTP 200
+**Response** (`PageDTO<StaffProfileResponse>`) – HTTP 200
 | Trường | Kiểu | Mô tả |
 |--------|------|-------|
 | `content` | List<StaffProfileResponse> | Danh sách nhân viên |
@@ -1003,6 +1042,8 @@ Ví dụ: `"ADMIN"`, `"USER"`, `"DESIGNER"`
 | `size` | int | Kích thước trang |
 | `totalElements` | long | Tổng số |
 | `totalPages` | int | Tổng trang |
+| `first` | boolean | Có phải trang đầu không |
+| `last` | boolean | Có phải trang cuối không |
 
 ---
 
@@ -1185,7 +1226,7 @@ localStorage.setItem('token', data.token);
 ### 4.2 Lấy danh sách sản phẩm
 ```js
 const res = await fetch(`${BASE_URL}/api/products?page=0&size=12&q=ghe`);
-const data = await res.json(); // PaginatedProductResponse
+const data = await res.json(); // PageDTO<ModelResponse>
 ```
 
 ### 4.3 Tạo đơn hàng

@@ -3,7 +3,7 @@ package com.exe.morphia3d.controller;
 import com.exe.morphia3d.dto.request.ChangeStaffStatusRequest;
 import com.exe.morphia3d.dto.request.CreateStaffProfileRequest;
 import com.exe.morphia3d.dto.request.UpdateStaffProfileRequest;
-import com.exe.morphia3d.dto.response.StaffPageResponse;
+import com.exe.morphia3d.dto.response.PageDTO;
 import com.exe.morphia3d.dto.response.StaffProfileResponse;
 import com.exe.morphia3d.enums.StaffStatus;
 import com.exe.morphia3d.security.UserPrincipal;
@@ -26,11 +26,11 @@ public class StaffManagementController {
     private final StaffManagementService staffManagementService;
 
     @GetMapping
-    public StaffPageResponse list(@RequestParam(required = false) String query,
-                                  @RequestParam(required = false) StaffStatus status,
-                                  @RequestParam(required = false) String department,
-                                  @RequestParam(defaultValue = "0") @Min(0) int page,
-                                  @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+    public PageDTO<StaffProfileResponse> list(@RequestParam(required = false) String query,
+                                              @RequestParam(required = false) StaffStatus status,
+                                              @RequestParam(required = false) String department,
+                                              @RequestParam(defaultValue = "0") @Min(0) int page,
+                                              @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return staffManagementService.list(query, status, department, page, size);
     }
 

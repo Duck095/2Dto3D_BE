@@ -3,8 +3,7 @@ package com.exe.morphia3d.controller;
 import com.exe.morphia3d.dto.request.DesignerModelRequest;
 import com.exe.morphia3d.dto.request.AIModelRequest;
 import com.exe.morphia3d.dto.response.ModelResponse;
-import com.exe.morphia3d.dto.response.PaginatedProductResponse;
-import com.exe.morphia3d.dto.response.ProductDetailResponse;
+import com.exe.morphia3d.dto.response.PageDTO;
 import com.exe.morphia3d.entity.User;
 import com.exe.morphia3d.security.UserPrincipal;
 import com.exe.morphia3d.service.AIModelUploadService;
@@ -56,7 +55,7 @@ class Model3dControllerTest {
 
     @Test
     void designerModelIdBindsFromPath() throws Exception {
-        when(productService.getProduct(7)).thenReturn(new ProductDetailResponse(7, null, null, null, null, null, null, null, null, null, null));
+        when(productService.getProduct(7)).thenReturn(ModelResponse.builder().id(7).build());
 
         mockMvc.perform(get("/api/models/designer-models/7"))
                 .andExpect(status().isOk());
@@ -66,8 +65,17 @@ class Model3dControllerTest {
 
     @Test
     void designerModelListDoesNotRequireGetRequestBody() throws Exception {
+        PageDTO<ModelResponse> emptyPage = new PageDTO<>();
+        emptyPage.setPage(0);
+        emptyPage.setSize(12);
+        emptyPage.setTotalElements(0);
+        emptyPage.setTotalPages(0);
+        emptyPage.setFirst(true);
+        emptyPage.setLast(true);
+        emptyPage.setContent(List.of());
+
         when(productService.getProducts(anyInt(), anyInt(), anyString(), anyString(), anyString()))
-                .thenReturn(new PaginatedProductResponse(List.of(), 0, 12, 0, 0));
+                .thenReturn(emptyPage);
 
         mockMvc.perform(get("/api/models/designer-models"))
                 .andExpect(status().isOk());

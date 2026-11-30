@@ -3,8 +3,7 @@ package com.exe.morphia3d.controller;
 import com.exe.morphia3d.dto.request.AIModelRequest;
 import com.exe.morphia3d.dto.request.DesignerModelRequest;
 import com.exe.morphia3d.dto.response.ModelResponse;
-import com.exe.morphia3d.dto.response.PaginatedProductResponse;
-import com.exe.morphia3d.dto.response.ProductDetailResponse;
+import com.exe.morphia3d.dto.response.PageDTO;
 import com.exe.morphia3d.security.UserPrincipal;
 import com.exe.morphia3d.service.AIModelUploadService;
 import com.exe.morphia3d.service.DesignerModelUploadService;
@@ -47,7 +46,7 @@ public class Model3dController {
     }
 
     @GetMapping("/designer-models")
-    public ResponseEntity<PaginatedProductResponse> getProducts(
+    public ResponseEntity<PageDTO<ModelResponse>> getProducts(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "12") int size,
             @RequestParam(required = false) String q,
@@ -57,7 +56,7 @@ public class Model3dController {
     }
 
     @GetMapping("/designer-models/{id}")
-    public ResponseEntity<ProductDetailResponse> getProduct(@PathVariable Integer id) {
+    public ResponseEntity<ModelResponse> getProduct(@PathVariable Integer id) {
         return ResponseEntity.ok(productService.getProduct(id));
     }
 
