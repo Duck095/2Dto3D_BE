@@ -86,19 +86,19 @@ public class SecurityConfig {
                                 "/api/colors/**",
                                 "/api/products",
                                 "/api/products/*",
-                                "/api/designer-models",
-                                "/api/designer-models/*").permitAll()
+                                "/api/models/designer-models",
+                                "/api/models/designer-models/*").permitAll()
                         .requestMatchers("/api/admin/staff/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/me/staff-profile")
                                 .hasAuthority("internal.employee.access")
                         .requestMatchers("/api/accounts/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/admin/designer-models/*/publish").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/models/admin/designer-models/*/publish").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/colors/**", "/api/materials/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/materials/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/materials/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/designer-models").hasAnyRole("ADMIN", "DESIGNER")
-                        .requestMatchers(HttpMethod.POST, "/api/ai-models").hasAnyRole("ADMIN", "USER")
-                        .requestMatchers(HttpMethod.GET, "/api/ai-models/**").hasAnyRole("ADMIN", "USER")
+                        .requestMatchers(HttpMethod.POST, "/api/models/designer-models").hasAnyRole("ADMIN", "DESIGNER")
+                        .requestMatchers(HttpMethod.POST, "/api/models/ai-models").hasAnyRole("ADMIN", "USER")
+                        .requestMatchers(HttpMethod.GET, "/api/models/ai-models/**").hasAnyRole("ADMIN", "USER")
                         .requestMatchers(HttpMethod.PATCH, "/api/orders/*/status").hasRole("ADMIN")
                         .requestMatchers("/api/orders/**", "/api/payments").hasAnyRole("ADMIN", "USER")
                         .requestMatchers(HttpMethod.POST, "/api/ai-text-to-3d").hasAnyRole("ADMIN", "USER")

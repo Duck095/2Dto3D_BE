@@ -19,7 +19,7 @@ import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api")
+@RequestMapping("/api/models")
 public class Model3dController {
     private final Model3dService model3dService;
     private final AIModelUploadService aiModelUploadService;

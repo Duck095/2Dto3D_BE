@@ -4,7 +4,7 @@
 >
 > **Dự án:** 2Dto3D_BE (Java Spring Boot)
 > **Ngôn ngữ:** Tiếng Việt
-> **Cập nhật:** Wed Nov 25 2026
+> **Cập nhật:** Mon Nov 30 2026
 
 ---
 
@@ -26,7 +26,7 @@ Hầu hết các API cần gửi header:
 ```
 Authorization: Bearer <access_token>
 ```
-Token nhận được sau khi `login` hoặc `register` (trong trường `AuthResponse.token`).
+Token nhận được sau khi `login` hoặc `register` (trường `AuthResponse.token`).
 
 ### 1.4 Mã trạng thái HTTP phổ biến
 | Mã | Ý nghĩa |
@@ -89,6 +89,16 @@ AVAILABLE, UNAVAILABLE
 ### 2.9 StaffStatus (Trạng thái nhân viên)
 ```
 PENDING, ACTIVE, SUSPENDED, TERMINATED
+```
+
+### 2.10 MediaKind (Loại phương tiện phương tiện)
+```
+IMAGE, MODEL_3D
+```
+
+### 2.11 MediaAssetState (Trạng thái tài nguyên phương tiện)
+```
+PENDING_UPLOAD, UPLOADING, READY, ATTACHED, CLEANUP_PENDING, CLEANUP_LEASED, DELETED
 ```
 
 ---
@@ -294,7 +304,7 @@ PENDING, ACTIVE, SUSPENDED, TERMINATED
 > Các endpoint này dùng `Authentication` (header `Authorization: Bearer <token>`) khi yêu cầu đăng nhập.
 
 #### 3.3.1 Tải lên mô hình của nhà thiết kế (Designer)
-`POST /api/designer-models`  
+`POST /api/models/designer-models`  
 **Content-Type:** `multipart/form-data`
 
 **Request Parts**
@@ -338,7 +348,7 @@ PENDING, ACTIVE, SUSPENDED, TERMINATED
 ---
 
 #### 3.3.2 Xuất bản mô hình nhà thiết kế (Admin)
-`POST /api/admin/designer-models/{id}/publish`
+`POST /api/models/admin/designer-models/{id}/publish`
 
 **Path Variable:** `id` (Integer)  
 **Request:** Không body  
@@ -349,14 +359,14 @@ PENDING, ACTIVE, SUSPENDED, TERMINATED
 ---
 
 #### 3.3.3 Lấy danh sách mô hình nhà thiết kế
-`GET /api/designer-models`
+`GET /api/models/designer-models`
 
 **Response:** `List<ModelResponse>` – HTTP 200
 
 ---
 
 #### 3.3.4 Lấy chi tiết mô hình nhà thiết kế
-`GET /api/designer-models/{id}`
+`GET /api/models/designer-models/{id}`
 
 **Path Variable:** `id` (Integer)
 
@@ -364,8 +374,8 @@ PENDING, ACTIVE, SUSPENDED, TERMINATED
 
 ---
 
-#### 3.3.5 Tạo mô hình AI
-`POST /api/ai-models`  
+#### 3.3.5 Tạo mô hình AI (từ file 3D có sẵn)
+`POST /api/models/ai-models`  
 **Content-Type:** `multipart/form-data`  
 **Yêu cầu:** Đăng nhập
 
@@ -383,7 +393,7 @@ PENDING, ACTIVE, SUSPENDED, TERMINATED
 ---
 
 #### 3.3.6 Lấy chi tiết mô hình AI
-`GET /api/ai-models/{id}`  
+`GET /api/models/ai-models/{id}`  
 **Yêu cầu:** Đăng nhập
 
 **Path Variable:** `id` (Integer)
@@ -462,11 +472,159 @@ PENDING, ACTIVE, SUSPENDED, TERMINATED
 
 ---
 
-### 3.4 Đơn hàng (`/api/orders`)
+### 3.4 AI Generate Model 3D (mới)
+
+#### 3.4.1 Sinh model 3D từ văn bản (Text-to-3D)
+`POST /api/ai-text-to-3d`  
+**Content-Type:** `application/json`  
+**Yêu cầu:** Đăng nhập (ADMIN hoặc USER)
+
+**Request Body** (`AITextTo3DRequest`)
+| Trường | Kiểu | Bắt buộc | Mặc định | Mô tả |
+|--------|------|----------|----------|-------|
+| `prompt` | String | Có | - | Mô tả mô hình 3D muốn AI tạo (tối đa 2000 ký tự) |
+| `model` | String | Không | (theo server) | Mã mô hình AI (ví dụ: `stable-diffusion-3d`, `tripo`, …) |
+| `quality` | Integer | Không | `2` | Chất lượng sinh (1-3) |
+
+**Ví dụ request:**
+```json
+{
+  "prompt": "A futuristic 3D chair, minimalist, white background",
+  "model": "stable-diffusion-3d",
+  "quality": 2
+}
+```
+
+**Response** (`AITextTo3DResponse`) – HTTP 200
+| Trường | Kiểu | Mô tả |
+|--------|------|-------|
+| `jobId` | String | Mã công việc tạo mô hình 3D (unique) |
+| `status` | String | `COMPLETED` (thành công) hoặc `FAILED` (thất bại) |
+| `model3dUrl` | String | URL trực tiếp đến file model 3D (`.glb`, `.obj`, …) |
+| `model` | String | Tên mô hình AI đã sử dụng |
+| `generatedAt` | LocalDateTime | Thời gian tạo mô hình |
+| `errorMessage` | String | Thông báo lỗi nếu có (null khi thành công) |
+| `name` | String | Tên model 3D (dùng để lưu DB) |
+| `slug` | String | Slug URL-friendly (dùng để lưu DB) |
+| `description` | String | Mô tả chi tiết model (dùng để lưu DB) |
+| `category` | String | Thể loại (dùng để lưu DB) |
+| `sizeXMm` | Double | Kích thước X (mm) (dùng để lưu DB) |
+| `sizeYMm` | Double | Kích thước Y (mm) (dùng để lưu DB) |
+| `sizeZMm` | Double | Kích thước Z (mm) (dùng để lưu DB) |
+| `weight` | Double | Trọng lượng (dùng để lưu DB) |
+| `modelParts` | List<ModelPartRequest> | Danh sách bộ phận (dùng để lưu DB) |
+| `images` | List<ModelImageRequest> | Danh sách ảnh preview/model (dùng để lưu DB) |
+
+`ModelPartRequest`:
+| Trường | Kiểu | Mô tả |
+|--------|------|-------|
+| `partName` | String | Tên bộ phận |
+| `partKey` | String | Mã bộ phận |
+| `colorId` | Integer | ID màu sắc |
+
+`ModelImageRequest`:
+| Trường | Kiểu | Mô tả |
+|--------|------|-------|
+| `imagePath` | String | URL hoặc đường dẫn ảnh |
+| `isPrimary` | Boolean | Có phải ảnh chính không |
+
+**Ví dụ response (thành công):**
+```json
+{
+  "jobId": "job-1732899000000",
+  "status": "COMPLETED",
+  "model3dUrl": "https://cdn.example.com/ai/models/generated-xxx.glb",
+  "model": "stable-diffusion-3d",
+  "generatedAt": "2026-11-29T10:30:00",
+  "errorMessage": null,
+  "name": "Futuristic 3D Chair",
+  "slug": "futuristic-3d-chair",
+  "description": "A minimalist futuristic chair generated by AI",
+  "category": "Furniture",
+  "sizeXMm": 500.0,
+  "sizeYMm": 500.0,
+  "sizeZMm": 900.0,
+  "weight": 5.0,
+  "modelParts": [
+    { "partName": "Seat", "partKey": "seat", "colorId": 1 },
+    { "partName": "Backrest", "partKey": "backrest", "colorId": 2 }
+  ],
+  "images": [
+    { "imagePath": "https://cdn.example.com/ai/images/preview.png", "isPrimary": true }
+  ]
+}
+```
+
+**Ví dụ response (thất bại – HTTP 200 kèm status FAILED):**
+```json
+{
+  "jobId": "job-1732899000001",
+  "status": "FAILED",
+  "model3dUrl": null,
+  "model": null,
+  "generatedAt": "2026-11-29T10:30:05",
+  "errorMessage": "AI provider unreachable",
+  "name": null,
+  "slug": null,
+  "description": null,
+  "category": null,
+  "sizeXMm": null,
+  "sizeYMm": null,
+  "sizeZMm": null,
+  "weight": null,
+  "modelParts": [],
+  "images": []
+}
+```
+
+> **Lưu ý:** Frontend có sử dụng trực tiếp các trường `name`, `slug`, `description`, `category`, `sizeXMm`, `sizeYMm`, `sizeZMm`, `weight`, `modelParts`, `images` để gửi tiếp đến endpoint lưu model (`POST /api/models/ai-models` hoặc tương ứng) nhằm persist vào database.
+
+---
+
+#### 3.4.2 Sinh model 3D từ ảnh upload (Image-to-3D)
+`POST /api/ai-image-to-3d`  
+**Content-Type:** `multipart/form-data`  
+**Yêu cầu:** Đăng nhập (ADMIN hoặc USER)
+
+**Request Parts**
+| Phần | Kiểu | Bắt buộc | Mô tả |
+|------|------|----------|-------|
+| `file` | MultipartFile (ảnh) | Có | Ảnh đầu vào để AI sinh model 3D |
+| `data` | `AIImageTo3DRequest` (JSON) | Không | Thông tin bổ sung: `prompt`, `model`, `quality` |
+
+`AIImageTo3DRequest`:
+| Trường | Kiểu | Bắt buộc | Mặc định | Mô tả |
+|--------|------|----------|----------|-------|
+| `prompt` | String | Không | - | Mô tả bổ sung cho ảnh |
+| `model` | String | Không | (theo server) | Mã mô hình AI |
+| `quality` | Integer | Không | `2` | Chất lượng sinh (1-3) |
+
+**Ví dụ request (multipart):**
+```
+--boundary
+Content-Disposition: form-data; name="file"; filename="chair.png"
+Content-Type: image/png
+
+<binary-dữ-liệu-ảnh>
+
+--boundary
+Content-Disposition: form-data; name="data"; Content-Type: application/json
+
+{"prompt":"A futuristic 3D chair","model":"stable-diffusion-3d","quality":2}
+--boundary--
+```
+
+**Response** (`AIImageTo3DResponse`) – HTTP 200
+
+Cấu trúc response **giống hệt** `AITextTo3DResponse` (xem ở 3.4.1), bao gồm đầy đủ trường `model3dUrl`, `name`, `slug`, `description`, `category`, `sizeXMm`, `sizeYMm`, `sizeZMm`, `weight`, `modelParts`, `images`.
+
+---
+
+### 3.5 Đơn hàng (`/api/orders`)
 
 > Toàn bộ endpoint nhóm này yêu cầu đăng nhập.
 
-#### 3.4.1 Tạo đơn hàng từ toàn bộ giỏ hàng
+#### 3.5.1 Tạo đơn hàng từ toàn bộ giỏ hàng
 `POST /api/orders`
 
 **Request:** Không body
@@ -475,7 +633,7 @@ PENDING, ACTIVE, SUSPENDED, TERMINATED
 
 ---
 
-#### 3.4.2 Tạo đơn hàng từ 1 item trong giỏ
+#### 3.5.2 Tạo đơn hàng từ 1 item trong giỏ
 `POST /api/orders/from-cart-item/{cartItemId}`
 
 **Path Variable:** `cartItemId` (Integer)
@@ -486,7 +644,7 @@ PENDING, ACTIVE, SUSPENDED, TERMINATED
 
 ---
 
-#### 3.4.3 Cập nhật trạng thái đơn hàng
+#### 3.5.3 Cập nhật trạng thái đơn hàng
 `PATCH /api/orders/{id}/status`
 
 **Path Variable:** `id` (Integer)
@@ -507,7 +665,7 @@ PENDING, ACTIVE, SUSPENDED, TERMINATED
 
 ---
 
-#### 3.4.4 Lấy chi tiết đơn hàng
+#### 3.5.4 Lấy chi tiết đơn hàng
 `GET /api/orders/{id}`
 
 **Path Variable:** `id` (Integer)
@@ -516,7 +674,7 @@ PENDING, ACTIVE, SUSPENDED, TERMINATED
 
 ---
 
-#### 3.4.5 Cấu trúc `OrderResponse`
+#### 3.5.5 Cấu trúc `OrderResponse`
 
 | Trường | Kiểu | Mô tả |
 |--------|------|-------|
@@ -551,9 +709,9 @@ PENDING, ACTIVE, SUSPENDED, TERMINATED
 
 ---
 
-### 3.5 Thanh toán (`/api/payments`)
+### 3.6 Thanh toán (`/api/payments`)
 
-#### 3.5.1 Tạo yêu cầu thanh toán
+#### 3.6.1 Tạo yêu cầu thanh toán
 `POST /api/payments`  
 **Yêu cầu:** Đăng nhập
 
@@ -588,7 +746,7 @@ PENDING, ACTIVE, SUSPENDED, TERMINATED
 
 ---
 
-#### 3.5.2 VNPay return URL (khi người dùng quay về sau thanh toán)
+#### 3.6.2 VNPay return URL (khi người dùng quay về sau thanh toán)
 `GET /api/payments/vnpay/return`
 
 **Query Params:** Tất cả tham số VNPay gửi về (`Map<String, String>`)
@@ -604,7 +762,7 @@ hoặc lỗi:
 
 ---
 
-#### 3.5.3 MoMo return URL (khi người dùng quay về từ app MoMo)
+#### 3.6.3 MoMo return URL (khi người dùng quay về từ app MoMo)
 `GET /api/payments/momo/return`
 
 **Query Params:** Tất cả tham số MoMo gửi về
@@ -613,7 +771,7 @@ hoặc lỗi:
 
 ---
 
-#### 3.5.4 MoMo IPN (server-to-server, đáng tin cậy hơn return URL)
+#### 3.6.4 MoMo IPN (server-to-server, đáng tin cậy hơn return URL)
 `POST /api/payments/momo/ipn`
 
 **Request Body:** `Map<String, String>` (thông báo từ MoMo)
@@ -622,14 +780,14 @@ hoặc lỗi:
 
 ---
 
-### 3.6 Nguyên vật liệu (`/api/materials`)
+### 3.7 Nguyên vật liệu (`/api/materials`)
 
-#### 3.6.1 Lấy tất cả nguyên vật liệu
+#### 3.7.1 Lấy tất cả nguyên vật liệu
 `GET /api/materials/`
 
 **Response:** `List<MaterialResponse>` – HTTP 200
 
-#### 3.6.2 Tạo nguyên vật liệu mới
+#### 3.7.2 Tạo nguyên vật liệu mới
 `POST /api/materials/create`
 
 **Request Body** (`MaterialRequest`)
@@ -652,7 +810,7 @@ hoặc lỗi:
 
 ---
 
-#### 3.6.3 Xoá (ngừng hoạt động) nguyên vật liệu
+#### 3.7.3 Xoá (ngừng hoạt động) nguyên vật liệu
 `DELETE /api/materials/{id}/remove`
 
 **Path Variable:** `id` (Integer)
@@ -661,7 +819,7 @@ hoặc lỗi:
 
 ---
 
-#### 3.6.4 Thêm màu sắc cho nguyên vật liệu
+#### 3.7.4 Thêm màu sắc cho nguyên vật liệu
 `POST /api/materials/colors/{id}`
 
 **Path Variable:** `id` (Integer) – ID nguyên vật liệu
@@ -676,7 +834,7 @@ hoặc lỗi:
 
 ---
 
-#### 3.6.5 Xoá màu sắc của nguyên vật liệu
+#### 3.7.5 Xoá màu sắc của nguyên vật liệu
 `DELETE /api/materials/{id}/remove-color/{colorId}`
 
 **Path Variable:** `id` (ID vật liệu), `colorId` (ID màu)
@@ -685,7 +843,7 @@ hoặc lỗi:
 
 ---
 
-#### 3.6.6 Cấu trúc `MaterialResponse`
+#### 3.7.6 Cấu trúc `MaterialResponse`
 
 | Trường | Kiểu | Mô tả |
 |--------|------|-------|
@@ -707,9 +865,9 @@ hoặc lỗi:
 
 ---
 
-### 3.7 Màu sắc (`/api/colors`)
+### 3.8 Màu sắc (`/api/colors`)
 
-#### 3.7.1 Tạo màu mới
+#### 3.8.1 Tạo màu mới
 `POST /api/colors/create`
 
 **Request Body** (`ColorRequest`)
@@ -730,20 +888,20 @@ hoặc lỗi:
 
 ---
 
-#### 3.7.2 Lấy màu theo tên
+#### 3.8.2 Lấy màu theo tên
 `GET /api/colors/{colorName}`
 
 **Path Variable:** `colorName` (String)
 
-**Response** (`ColorResponse`) – HTTP 200 (xem cấu trúc ở 3.6.6)
+**Response** (`ColorResponse`) – HTTP 200 (xem cấu trúc ở 3.7.6)
 
 ---
 
-### 3.8 Quản lý tài khoản (`/api/accounts`)
+### 3.9 Quản lý tài khoản (`/api/accounts`)
 
 > Các endpoint này thường dành cho Admin.
 
-#### 3.8.1 Cập nhật trạng thái tài khoản
+#### 3.9.1 Cập nhật trạng thái tài khoản
 `PUT /api/accounts/{id}/status`
 
 **Path Variable:** `id` (Integer)
@@ -755,7 +913,7 @@ Ví dụ: `"ACTIVE"` hoặc `"UNACTIVE"`
 
 ---
 
-#### 3.8.2 Cập nhật vai trò tài khoản
+#### 3.9.2 Cập nhật vai trò tài khoản
 `PUT /api/accounts/{id}/role`
 
 **Path Variable:** `id` (Integer)
@@ -767,11 +925,11 @@ Ví dụ: `"ADMIN"`, `"USER"`, `"DESIGNER"`
 
 ---
 
-### 3.9 Quản lý nhân viên (`/api/admin/staff`)
+### 3.10 Quản lý nhân viên (`/api/admin/staff`)
 
 > Yêu cầu xác thực (đăng nhập). Nhiều endpoint yêu cầu quyền ADMIN.
 
-#### 3.9.1 Danh sách nhân viên (phân trang, lọc)
+#### 3.10.1 Danh sách nhân viên (phân trang, lọc)
 `GET /api/admin/staff`
 
 **Query Params**
@@ -794,7 +952,7 @@ Ví dụ: `"ADMIN"`, `"USER"`, `"DESIGNER"`
 
 ---
 
-#### 3.9.2 Tạo hồ sơ nhân viên
+#### 3.10.2 Tạo hồ sơ nhân viên
 `POST /api/admin/staff`
 
 **Request Body** (`CreateStaffProfileRequest`)
@@ -821,7 +979,7 @@ Ví dụ: `"ADMIN"`, `"USER"`, `"DESIGNER"`
 
 ---
 
-#### 3.9.3 Lấy chi tiết nhân viên
+#### 3.10.3 Lấy chi tiết nhân viên
 `GET /api/admin/staff/{id}`
 
 **Path Variable:** `id` (Long)
@@ -830,7 +988,7 @@ Ví dụ: `"ADMIN"`, `"USER"`, `"DESIGNER"`
 
 ---
 
-#### 3.9.4 Cập nhật hồ sơ nhân viên
+#### 3.10.4 Cập nhật hồ sơ nhân viên
 `PATCH /api/admin/staff/{id}`
 
 **Path Variable:** `id` (Long)
@@ -846,7 +1004,7 @@ Ví dụ: `"ADMIN"`, `"USER"`, `"DESIGNER"`
 
 ---
 
-#### 3.9.5 Thay đổi trạng thái nhân viên
+#### 3.10.5 Thay đổi trạng thái nhân viên
 `PATCH /api/admin/staff/{id}/status`
 
 **Path Variable:** `id` (Long)
@@ -869,7 +1027,7 @@ Ví dụ: `"ADMIN"`, `"USER"`, `"DESIGNER"`
 
 ---
 
-#### 3.9.6 Cấu trúc `StaffProfileResponse`
+#### 3.10.6 Cấu trúc `StaffProfileResponse`
 
 | Trường | Kiểu | Mô tả |
 |--------|------|-------|
@@ -891,9 +1049,9 @@ Ví dụ: `"ADMIN"`, `"USER"`, `"DESIGNER"`
 
 ---
 
-### 3.10 Hồ sơ nhân viên hiện tại (`/api/v1/me`)
+### 3.11 Hồ sơ nhân viên hiện tại (`/api/v1/me`)
 
-#### 3.10.1 Lấy hồ sơ của bản thân
+#### 3.11.1 Lấy hồ sơ của bản thân
 `GET /api/v1/me/staff-profile`  
 **Yêu cầu:** Đăng nhập
 
@@ -909,9 +1067,9 @@ Ví dụ: `"ADMIN"`, `"USER"`, `"DESIGNER"`
 
 ---
 
-### 3.11 Danh tính người dùng hiện tại (`/api/v1`)
+### 3.12 Danh tính người dùng hiện tại (`/api/v1`)
 
-#### 3.11.1 Lấy thông tin bản thân (me)
+#### 3.12.1 Lấy thông tin bản thân (me)
 `GET /api/v1/me`  
 **Yêu cầu:** Đăng nhập
 
@@ -954,72 +1112,6 @@ Ví dụ: `"ADMIN"`, `"USER"`, `"DESIGNER"`
   "permissions": ["internal.admin.access"]
 }
 ```
-
-### 3.12 Admin thêm mô hình 3D mới (`/api`)
-
-> Các endpoint này yêu cầu đăng nhập (header `Authorization: Bearer <token>`). Có thể được sử dụng bởi Admin hoặc Designer để thêm mô hình 3D mới vào hệ thống.
-
-#### 3.12.1 Thêm mô hình nhà thiết kế (Designer Model)
-`POST /api/designer-models`  
-**Content-Type:** `multipart/form-data`  
-**Yêu cầu:** Đăng nhập
-
-**Request Parts** (chi tiết cấu trúc xem ở section 3.3.1)
-| Phần | Kiểu | Bắt buộc | Mô tả |
-|------|------|----------|-------|
-| `data` | `DesignerModelRequest` (JSON) | Có | Thông tin mô hình |
-| `images` | List<MultipartFile> | Có | Ảnh minh họa |
-| `model` | MultipartFile | Có | File mô hình 3D (`.glb`, `.obj`, …) |
-
-`DesignerModelRequest`:
-| Trường | Kiểu | Bắt buộc | Mô tả |
-|--------|------|----------|-------|
-| `designerId` | Integer | Không | ID nhà thiết kế |
-| `name` | String | Không | Tên mô hình |
-| `slug` | String | Không | Slug |
-| `description` | String | Không | Mô tả |
-| `filePath3d` | String | Không | Đường dẫn file 3D |
-| `sizeXMm` | Double | Không | Kích thước X (mm) |
-| `sizeYMm` | Double | Không | Kích thước Y (mm) |
-| `sizeZMm` | Double | Không | Kích thước Z (mm) |
-| `weight` | Double | Không | Trọng lượng |
-| `modelParts` | List<ModelPartRequest> | Không | Danh sách bộ phận |
-| `images` | List<ModelImageRequest> | Không | Danh sách ảnh |
-| `category` | String | Không | Thể loại |
-
-**Response:** `ModelResponse` – HTTP 200 (xem cấu trúc ở section 3.3.7)
-
----
-
-#### 3.12.2 Thêm mô hình AI (AI Model)
-`POST /api/ai-models`  
-**Content-Type:** `multipart/form-data`  
-**Yêu cầu:** Đăng nhập
-
-**Request Parts** (chi tiết cấu trúc xem ở section 3.3.5)
-| Phần | Kiểu | Bắt buộc | Mô tả |
-|------|------|----------|-------|
-| `data` | `AIModelRequest` (JSON) | Có | Thông tin mô hình AI |
-| `images` | List<MultipartFile> | Có | Ảnh |
-| `model` | MultipartFile | Có | File mô hình 3D |
-
-`AIModelRequest` có cấu trúc tương tự `DesignerModelRequest`, thay `designerId` bằng `ownerId`.
-
-**Response:** `ModelResponse` – HTTP 200
-
----
-
-#### 3.12.3 Xuất bản mô hình nhà thiết kế (Admin only)
-`POST /api/admin/designer-models/{id}/publish`
-
-**Path Variable:** `id` (Integer) – ID mô hình cần xuất bản
-
-**Request:** Không body  
-**Yêu cầu:** Đăng nhập (Quyền ADMIN)
-
-**Response:** HTTP 204 No Content (không body)
-
-> Sau khi gọi endpoint này, mô hình sẽ được chuyển trạng thái sang công khai / hoạt động, hiển thị cho khách hàng.
 
 ---
 
@@ -1079,12 +1171,47 @@ formData.append('data', new Blob([JSON.stringify({
 formData.append('model', file3D);
 images.forEach(img => formData.append('images', img));
 
-const res = await fetch(`${BASE_URL}/api/ai-models`, {
+const res = await fetch(`${BASE_URL}/api/models/ai-models`, {
   method: 'POST',
   headers: { 'Authorization': `Bearer ${token}` },
   body: formData
 });
 const model = await res.json(); // ModelResponse
+```
+
+### 4.6 Sinh model 3D từ văn bản (Text-to-3D)
+```js
+const res = await fetch(`${BASE_URL}/api/ai-text-to-3d`, {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${token}`
+  },
+  body: JSON.stringify({
+    prompt: 'A futuristic 3D chair, minimalist',
+    quality: 2
+  })
+});
+const data = await res.json();
+// data.model3dUrl là URL file 3D (.glb/.obj)
+// data.name, data.category, data.sizeXMm... dùng để lưu DB
+```
+
+### 4.7 Sinh model 3D từ ảnh (Image-to-3D)
+```js
+const formData = new FormData();
+formData.append('file', imageFile);
+formData.append('data', new Blob([JSON.stringify({
+  prompt: 'A 3D model from this image',
+  quality: 2
+})], { type: 'application/json' }));
+
+const res = await fetch(`${BASE_URL}/api/ai-image-to-3d`, {
+  method: 'POST',
+  headers: { 'Authorization': `Bearer ${token}` },
+  body: formData
+});
+const data = await res.json(); // AIImageTo3DResponse
 ```
 
 ---
@@ -1097,6 +1224,7 @@ const model = await res.json(); // ModelResponse
 4. **Ngày tháng:** Định dạng ISO 8601 (`yyyy-MM-dd` cho `LocalDate`, `yyyy-MM-dd'T'HH:mm:ss` cho `LocalDateTime`).
 5. **Lỗi:** Khi backend trả 400/401/403/404/500, body thường chứa thông báo lỗi (tiếng Việt). Hãy parse và hiển thị cho người dùng.
 6. **VNPay/MoMo:** Sau khi nhận `paymentUrl`, frontend phải **redirect** người dùng đến URL đó. Sau khi xong, cổng thanh toán sẽ quay về `/api/payments/vnpay/return` hoặc `/api/payments/momo/return`.
+7. **AI Generate:** Trường `model3dUrl` trong response là URL file model 3D (`.glb`, `.obj`). Dùng trực tiếp để render bằng `<model-viewer>`, `three.js`, `react-three-fiber`. Các trường `name`, `slug`, `category`, `sizeXMm`, `sizeYMm`, `sizeZMm`, `weight`, `modelParts`, `images` có thể gửi tiếp đến endpoint lưu model để persist vào DB.
 
 ---
 
@@ -1109,36 +1237,38 @@ const model = await res.json(); // ModelResponse
 | 3 | GET | `/api/auth/ping` | Không | Kiểm tra hệ thống |
 | 4 | GET | `/api/products` | Không | Danh sách sản phẩm |
 | 5 | GET | `/api/products/{id}` | Không | Chi tiết sản phẩm |
-| 6 | POST | `/api/designer-models` | Có (multipart) | Admin/Designer thêm mô hình thiết kế mới |
-| 7 | POST | `/api/admin/designer-models/{id}/publish` | Có (ADMIN) | Xuất bản mô hình thiết kế |
-| 8 | GET | `/api/designer-models` | Không | Danh sách mô hình thiết kế |
-| 9 | GET | `/api/designer-models/{id}` | Không | Chi tiết mô hình thiết kế |
-| 10 | POST | `/api/ai-models` | Có (multipart) | Tạo mô hình AI |
-| 11 | GET | `/api/ai-models/{id}` | Có | Chi tiết mô hình AI |
-| 12 | POST | `/api/orders` | Có | Tạo đơn từ giỏ hàng |
-| 13 | POST | `/api/orders/from-cart-item/{cartItemId}` | Có | Tạo đơn từ 1 item |
-| 14 | PATCH | `/api/orders/{id}/status` | Có | Cập nhật trạng thái đơn |
-| 15 | GET | `/api/orders/{id}` | Có | Chi tiết đơn hàng |
-| 16 | POST | `/api/payments` | Có | Tạo yêu cầu thanh toán |
-| 17 | GET | `/api/payments/vnpay/return` | Không | VNPay return |
-| 18 | GET | `/api/payments/momo/return` | Không | MoMo return |
-| 19 | POST | `/api/payments/momo/ipn` | Không | MoMo IPN |
-| 20 | GET | `/api/materials/` | Không | Danh sách vật liệu |
-| 21 | POST | `/api/materials/create` | Không | Tạo vật liệu |
-| 22 | DELETE | `/api/materials/{id}/remove` | Không | Xoá vật liệu |
-| 23 | POST | `/api/materials/colors/{id}` | Không | Thêm màu cho vật liệu |
-| 24 | DELETE | `/api/materials/{id}/remove-color/{colorId}` | Không | Xoá màu vật liệu |
-| 25 | POST | `/api/colors/create` | Không | Tạo màu |
-| 26 | GET | `/api/colors/{colorName}` | Không | Lấy màu theo tên |
-| 27 | PUT | `/api/accounts/{id}/status` | Có | Cập nhật trạng thái TK |
-| 28 | PUT | `/api/accounts/{id}/role` | Có | Cập nhật vai trò TK |
-| 29 | GET | `/api/admin/staff` | Có | Danh sách nhân viên |
-| 30 | POST | `/api/admin/staff` | Có | Tạo hồ sơ NV |
-| 31 | GET | `/api/admin/staff/{id}` | Có | Chi tiết NV |
-| 32 | PATCH | `/api/admin/staff/{id}` | Có | Cập nhật hồ sơ NV |
-| 33 | PATCH | `/api/admin/staff/{id}/status` | Có | Thay đổi trạng thái NV |
-| 34 | GET | `/api/v1/me/staff-profile` | Có | Hồ sơ bản thân |
-| 35 | GET | `/api/v1/me` | Có | Thông tin bản thân |
+| 6 | POST | `/api/models/designer-models` | Có (multipart) | Admin/Designer thêm mô hình thiết kế mới |
+| 7 | POST | `/api/models/admin/designer-models/{id}/publish` | Có (ADMIN) | Xuất bản mô hình thiết kế |
+| 8 | GET | `/api/models/designer-models` | Không | Danh sách mô hình thiết kế |
+| 9 | GET | `/api/models/designer-models/{id}` | Không | Chi tiết mô hình thiết kế |
+| 10 | POST | `/api/models/ai-models` | Có (multipart) | Tải lên mô hình AI (file 3D có sẵn) |
+| 11 | GET | `/api/models/ai-models/{id}` | Có | Chi tiết mô hình AI |
+| 12 | POST | `/api/ai-text-to-3d` | Có (JSON) | **Sinh model 3D từ văn bản (AI)** |
+| 13 | POST | `/api/ai-image-to-3d` | Có (multipart) | **Sinh model 3D từ ảnh upload (AI)** |
+| 14 | POST | `/api/orders` | Có | Tạo đơn từ giỏ hàng |
+| 15 | POST | `/api/orders/from-cart-item/{cartItemId}` | Có | Tạo đơn từ 1 item |
+| 16 | PATCH | `/api/orders/{id}/status` | Có | Cập nhật trạng thái đơn |
+| 17 | GET | `/api/orders/{id}` | Có | Chi tiết đơn hàng |
+| 18 | POST | `/api/payments` | Có | Tạo yêu cầu thanh toán |
+| 19 | GET | `/api/payments/vnpay/return` | Không | VNPay return |
+| 20 | GET | `/api/payments/momo/return` | Không | MoMo return |
+| 21 | POST | `/api/payments/momo/ipn` | Không | MoMo IPN |
+| 22 | GET | `/api/materials/` | Không | Danh sách vật liệu |
+| 23 | POST | `/api/materials/create` | Không | Tạo vật liệu |
+| 24 | DELETE | `/api/materials/{id}/remove` | Không | Xoá vật liệu |
+| 25 | POST | `/api/materials/colors/{id}` | Không | Thêm màu cho vật liệu |
+| 26 | DELETE | `/api/materials/{id}/remove-color/{colorId}` | Không | Xoá màu vật liệu |
+| 27 | POST | `/api/colors/create` | Không | Tạo màu |
+| 28 | GET | `/api/colors/{colorName}` | Không | Lấy màu theo tên |
+| 29 | PUT | `/api/accounts/{id}/status` | Có | Cập nhật trạng thái TK |
+| 30 | PUT | `/api/accounts/{id}/role` | Có | Cập nhật vai trò TK |
+| 31 | GET | `/api/admin/staff` | Có | Danh sách nhân viên |
+| 32 | POST | `/api/admin/staff` | Có | Tạo hồ sơ NV |
+| 33 | GET | `/api/admin/staff/{id}` | Có | Chi tiết NV |
+| 34 | PATCH | `/api/admin/staff/{id}` | Có | Cập nhật hồ sơ NV |
+| 35 | PATCH | `/api/admin/staff/{id}/status` | Có | Thay đổi trạng thái NV |
+| 36 | GET | `/api/v1/me/staff-profile` | Có | Hồ sơ bản thân |
+| 37 | GET | `/api/v1/me` | Có | Thông tin bản thân |
 
 ---
 
