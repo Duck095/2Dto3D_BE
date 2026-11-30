@@ -3,11 +3,13 @@ package com.exe.morphia3d.controller;
 import com.exe.morphia3d.dto.request.AIModelRequest;
 import com.exe.morphia3d.dto.request.DesignerModelRequest;
 import com.exe.morphia3d.dto.response.ModelResponse;
-import com.exe.morphia3d.enums.ModelType;
+import com.exe.morphia3d.dto.response.PaginatedProductResponse;
+import com.exe.morphia3d.dto.response.ProductDetailResponse;
 import com.exe.morphia3d.security.UserPrincipal;
 import com.exe.morphia3d.service.AIModelUploadService;
 import com.exe.morphia3d.service.DesignerModelUploadService;
 import com.exe.morphia3d.service.Model3dService;
+import com.exe.morphia3d.service.ProductService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -21,9 +23,11 @@ import java.util.List;
 @RequiredArgsConstructor
 @RequestMapping("/api/models")
 public class Model3dController {
+
     private final Model3dService model3dService;
     private final AIModelUploadService aiModelUploadService;
     private final DesignerModelUploadService designerModelUploadService;
+    private final ProductService productService;
 
     @PostMapping(value = "/designer-models", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ModelResponse> addDesignerModel(
@@ -43,13 +47,18 @@ public class Model3dController {
     }
 
     @GetMapping("/designer-models")
-    public ResponseEntity<List<ModelResponse>> getAllDesignerModels() {
-        return ResponseEntity.ok(model3dService.getAllModelsBySourceType(ModelType.DESIGNER_MODEL));
+    public ResponseEntity<PaginatedProductResponse> getProducts(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "12") int size,
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String category,
+            @RequestParam(defaultValue = "newest") String sort) {
+        return ResponseEntity.ok(productService.getProducts(page, size, q, category, sort));
     }
 
     @GetMapping("/designer-models/{id}")
-    public ResponseEntity<ModelResponse> getDesignerModelById(@PathVariable Integer id){
-        return ResponseEntity.ok(model3dService.getDesignerModelById(id));
+    public ResponseEntity<ProductDetailResponse> getProduct(@PathVariable Integer id) {
+        return ResponseEntity.ok(productService.getProduct(id));
     }
 
     @PostMapping("/ai-models")
@@ -63,7 +72,7 @@ public class Model3dController {
     }
 
     @GetMapping("/ai-models/{id}")
-    public ResponseEntity<ModelResponse> getAIModelById(Authentication authentication, @PathVariable Integer id){
+    public ResponseEntity<ModelResponse> getAIModelById(Authentication authentication, @PathVariable Integer id) {
         return ResponseEntity.ok(model3dService.getAIModelById(currentUserId(authentication), id));
     }
 

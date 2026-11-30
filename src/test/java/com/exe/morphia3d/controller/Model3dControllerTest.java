@@ -3,12 +3,14 @@ package com.exe.morphia3d.controller;
 import com.exe.morphia3d.dto.request.DesignerModelRequest;
 import com.exe.morphia3d.dto.request.AIModelRequest;
 import com.exe.morphia3d.dto.response.ModelResponse;
+import com.exe.morphia3d.dto.response.PaginatedProductResponse;
+import com.exe.morphia3d.dto.response.ProductDetailResponse;
 import com.exe.morphia3d.entity.User;
-import com.exe.morphia3d.enums.ModelType;
 import com.exe.morphia3d.security.UserPrincipal;
 import com.exe.morphia3d.service.AIModelUploadService;
 import com.exe.morphia3d.service.DesignerModelUploadService;
 import com.exe.morphia3d.service.Model3dService;
+import com.exe.morphia3d.service.ProductService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -25,6 +27,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -37,6 +41,7 @@ class Model3dControllerTest {
     private Model3dService model3dService;
     private AIModelUploadService aiUploadService;
     private DesignerModelUploadService designerUploadService;
+    private ProductService productService;
     private MockMvc mockMvc;
 
     @BeforeEach
@@ -44,28 +49,30 @@ class Model3dControllerTest {
         model3dService = mock(Model3dService.class);
         aiUploadService = mock(AIModelUploadService.class);
         designerUploadService = mock(DesignerModelUploadService.class);
+        productService = mock(ProductService.class);
         mockMvc = MockMvcBuilders.standaloneSetup(
-                new Model3dController(model3dService, aiUploadService, designerUploadService)).build();
+                new Model3dController(model3dService, aiUploadService, designerUploadService, productService)).build();
     }
 
     @Test
     void designerModelIdBindsFromPath() throws Exception {
-        when(model3dService.getDesignerModelById(7)).thenReturn(ModelResponse.builder().id(7).build());
+        when(productService.getProduct(7)).thenReturn(new ProductDetailResponse(7, null, null, null, null, null, null, null, null, null, null));
 
-        mockMvc.perform(get("/api/designer-models/7"))
+        mockMvc.perform(get("/api/models/designer-models/7"))
                 .andExpect(status().isOk());
 
-        verify(model3dService).getDesignerModelById(7);
+        verify(productService).getProduct(7);
     }
 
     @Test
     void designerModelListDoesNotRequireGetRequestBody() throws Exception {
-        when(model3dService.getAllModelsBySourceType(ModelType.DESIGNER_MODEL)).thenReturn(List.of());
+        when(productService.getProducts(anyInt(), anyInt(), anyString(), anyString(), anyString()))
+                .thenReturn(new PaginatedProductResponse(List.of(), 0, 12, 0, 0));
 
-        mockMvc.perform(get("/api/designer-models"))
+        mockMvc.perform(get("/api/models/designer-models"))
                 .andExpect(status().isOk());
 
-        verify(model3dService).getAllModelsBySourceType(ModelType.DESIGNER_MODEL);
+        verify(productService).getProducts(anyInt(), anyInt(), anyString(), anyString(), anyString());
     }
 
     @Test

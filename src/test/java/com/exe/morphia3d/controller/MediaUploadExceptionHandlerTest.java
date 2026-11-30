@@ -8,6 +8,7 @@ import com.exe.morphia3d.service.DesignerModelUploadService;
 import com.exe.morphia3d.service.MediaStorageException;
 import com.exe.morphia3d.service.MediaValidationException;
 import com.exe.morphia3d.service.Model3dService;
+import com.exe.morphia3d.service.ProductService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -36,7 +37,7 @@ class MediaUploadExceptionHandlerTest {
         uploadService = mock(DesignerModelUploadService.class);
         aiModelUploadService = mock(AIModelUploadService.class);
         Model3dController controller = new Model3dController(mock(Model3dService.class),
-                aiModelUploadService, uploadService);
+                aiModelUploadService, uploadService, mock(ProductService.class));
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new MediaUploadExceptionHandler()).build();
     }

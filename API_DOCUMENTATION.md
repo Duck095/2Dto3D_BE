@@ -358,19 +358,73 @@ PENDING_UPLOAD, UPLOADING, READY, ATTACHED, CLEANUP_PENDING, CLEANUP_LEASED, DEL
 
 ---
 
-#### 3.3.3 Lấy danh sách mô hình nhà thiết kế
+#### 3.3.3 Lấy danh sách sản phẩm (phân trang, tìm kiếm)
 `GET /api/models/designer-models`
 
-**Response:** `List<ModelResponse>` – HTTP 200
+**Query Params**
+| Tham số | Kiểu | Mặc định | Bắt buộc | Mô tả |
+|---------|------|----------|----------|-------|
+| `page` | int | `0` | Không | Trang (bắt đầu từ 0) |
+| `size` | int | `12` | Không | Số item/trang |
+| `q` | String | `null` | Không | Từ khóa tìm kiếm |
+| `category` | String | `null` | Không | Lọc theo thể loại |
+| `sort` | String | `"newest"` | Không | Tiêu chí sắp xếp |
+
+**Response** (`PaginatedProductResponse`) – HTTP 200
+
+| Trường | Kiểu | Mô tả |
+|--------|------|-------|
+| `items` | List<ProductSummaryResponse> | Danh sách sản phẩm trang hiện tại |
+| `page` | int | Số trang hiện tại |
+| `size` | int | Kích thước trang |
+| `totalElements` | long | Tổng số sản phẩm |
+| `totalPages` | int | Tổng số trang |
 
 ---
 
-#### 3.3.4 Lấy chi tiết mô hình nhà thiết kế
+#### 3.3.4 Lấy chi tiết sản phẩm
 `GET /api/models/designer-models/{id}`
 
 **Path Variable:** `id` (Integer)
 
-**Response:** `ModelResponse` – HTTP 200
+**Response** (`ProductDetailResponse`) – HTTP 200
+
+| Trường | Kiểu | Mô tả |
+|--------|------|-------|
+| `id` | Integer | ID sản phẩm |
+| `name` | String | Tên sản phẩm |
+| `slug` | String | Slug |
+| `description` | String | Mô tả |
+| `category` | String | Thể loại |
+| `images` | List<ProductImageResponse> | Danh sách ảnh sản phẩm |
+| `model3dUrl` | String | URL file mô hình 3D |
+| `sizeXMm` | Double | Kích thước X (mm) |
+| `sizeYMm` | Double | Kích thước Y (mm) |
+| `sizeZMm` | Double | Kích thước Z (mm) |
+| `modelParts` | List<ProductPartResponse> | Danh sách các bộ phận / phần |
+
+**Ví dụ response:**
+```json
+{
+  "id": 101,
+  "name": "Mô hình túi xách 3D",
+  "slug": "mo-hinh-tui-xach-3d",
+  "description": "Túi xách in 3D chất lượng cao",
+  "category": "Phụ kiện",
+  "images": [
+    { "id": 1, "url": "https://cdn.example.com/images/tui-1.jpg", "primary": true },
+    { "id": 2, "url": "https://cdn.example.com/images/tui-2.jpg", "primary": false }
+  ],
+  "model3dUrl": "https://cdn.example.com/models/tui-xach.glb",
+  "sizeXMm": 120.0,
+  "sizeYMm": 80.0,
+  "sizeZMm": 40.0,
+  "modelParts": [
+    { "name": "Mềm túi", "key": "body" },
+    { "name": "Vây đeo", "key": "strap" }
+  ]
+}
+```
 
 ---
 
@@ -1237,10 +1291,10 @@ const data = await res.json(); // AIImageTo3DResponse
 | 3 | GET | `/api/auth/ping` | Không | Kiểm tra hệ thống |
 | 4 | GET | `/api/products` | Không | Danh sách sản phẩm |
 | 5 | GET | `/api/products/{id}` | Không | Chi tiết sản phẩm |
-| 6 | POST | `/api/models/designer-models` | Có (multipart) | Admin/Designer thêm mô hình thiết kế mới |
+| 6 | POST | `/api/models/designer-models` | Có (multipart) | Admin/Designer tải lên mô hình thiết kế mới |
 | 7 | POST | `/api/models/admin/designer-models/{id}/publish` | Có (ADMIN) | Xuất bản mô hình thiết kế |
-| 8 | GET | `/api/models/designer-models` | Không | Danh sách mô hình thiết kế |
-| 9 | GET | `/api/models/designer-models/{id}` | Không | Chi tiết mô hình thiết kế |
+| 8 | GET | `/api/models/designer-models` | Không | Danh sách sản phẩm (phân trang, tìm kiếm) |
+| 9 | GET | `/api/models/designer-models/{id}` | Không | Chi tiết sản phẩm |
 | 10 | POST | `/api/models/ai-models` | Có (multipart) | Tải lên mô hình AI (file 3D có sẵn) |
 | 11 | GET | `/api/models/ai-models/{id}` | Có | Chi tiết mô hình AI |
 | 12 | POST | `/api/ai-text-to-3d` | Có (JSON) | **Sinh model 3D từ văn bản (AI)** |
