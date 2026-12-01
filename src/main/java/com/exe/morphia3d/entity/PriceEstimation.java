@@ -37,8 +37,8 @@ public class PriceEstimation {
     @JoinColumn(name = "material_id", nullable = false)
     private Material material;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "printer_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(name = "printer_id", nullable = true)
     private Printer printer;
 
     @Column(name = "material_cost")
