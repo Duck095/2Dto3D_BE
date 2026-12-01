@@ -1460,6 +1460,101 @@ const res = await fetch(`${BASE_URL}/api/cart`, {
 
 ---
 
+### 4.9 Đánh giá giá in 3D (`/api/price-estimation`)
+
+API tính giá in 3D dựa trên công thức trong file `cong-thuc.md`. Frontend có thể gọi API này trước khi thêm vào giỏ hàng để hiển thị dự báo giá cho khách hàng.
+
+**Công thức tính toán:**
+- **Thể tích**: V = H × W × L / 1000 (cm³)
+- **Khối lượng**: W = V × ρ × 0.95 (g), với ρ: PLA=1.24, ABS=1.04, PETG=1.24
+- **Thời gian in**: T = V / Rate (giờ), với Rate: PLA=20, ABS=12, PETG=12 cm³/giờ
+- **Tổng giá**: G = W × Pw + T × (Pt + Pe) + S
+
+#### 4.9.1 Tính giá (chỉ tính, không lưu)
+`POST /api/price-estimation/estimate`  
+**Yêu cầu:** Đăng nhập (ADMIN hoặc USER)
+
+**Công thức tính toán:**
+- **Thể tích**: V = H × W × L / 1000 (cm³)
+- **Khối lượng**: W = V × ρ × 0.95 (g), với ρ: PLA=1.24, ABS=1.04, PETG=1.24
+- **Thời gian in**: T = V / Rate (giờ), với Rate: PLA=20, ABS=12, PETG=12 cm³/giờ
+- **Tổng giá**: G = W × Pw + T × (Pt + Pe) + S
+- **Giá trị cố định**: Pt = 50.000 VNĐ/giờ, Pe = 750 VNĐ/giờ
+
+**Request Body** (`PriceEstimationRequest`)
+| Trường | Kiểu | Bắt buộc | Mô tả |
+|--------|------|----------|-------|
+| `modelId` | Integer | Có | ID mô hình 3D |
+| `materialId` | Integer | Có | ID vật liệu |
+| `printerId` | Integer | Không | ID máy in (có thể để null) |
+| `materialType` | String | Có | Loại nhựa: PLA, ABS, PETG |
+| `unitPricePerGram` | Double | Có | Đơn giá vật liệu (VNĐ/g) |
+| `setupFee` | Double | Có | Phí setup (VNĐ) |
+
+**Ví dụ request:**
+```json
+{
+  "modelId": 101,
+  "materialId": 1,
+  "printerId": null,
+  "materialType": "PLA",
+  "unitPricePerGram": 50000,
+  "setupFee": 30000
+}
+```
+
+**Response** (`PriceEstimationResponse`) – HTTP 200
+| Trường | Kiểu | Mô tả |
+|--------|------|-------|
+| `id` | Integer | ID ước tính (chỉ có khi đã lưu) |
+| `modelId` | Integer | ID mô hình |
+| `modelName` | String | Tên mô hình |
+| `modelSlug` | String | Slug mô hình |
+| `materialId` | Integer | ID vật liệu |
+| `printerId` | Integer | ID máy in (null nếu không chọn) |
+| `volumeCm3` | Double | Thể tích (cm³) |
+| `weightGram` | Double | Khối lượng (g) |
+| `printTimeHours` | Double | Thời gian in (giờ) |
+| `materialCost` | Double | Chi phí vật liệu (VNĐ) |
+| `machineCost` | Double | Chi phí khấu hao máy (VNĐ) |
+| `electricityCost` | Double | Chi phí điện (VNĐ) |
+| `laborCost` | Double | Chi phí nhân công (VNĐ) |
+| `setupFee` | Double | Phí setup (VNĐ) |
+| `totalPrice` | Double | Tổng giá (VNĐ) |
+| `estimatedAt` | LocalDateTime | Thời gian ước tính |
+
+**Ví dụ response:**
+```json
+{
+  "id": null,
+  "modelId": 101,
+  "modelName": "Mô hình túi xách 3D",
+  "modelSlug": "mo-hinh-tui-xach-3d",
+  "materialId": 1,
+  "printerId": null,
+  "volumeCm3": 384.0,
+  "weightGram": 453.12,
+  "printTimeHours": 19.2,
+  "materialCost": 22656,
+  "machineCost": 960000,
+  "electricityCost": 14400,
+  "laborCost": 0,
+  "setupFee": 30000,
+  "totalPrice": 1027056,
+  "estimatedAt": "2026-12-01T12:00:00"
+}
+```
+
+#### 4.9.2 Tính giá và lưu vào database
+`POST /api/price-estimation`  
+**Yêu cầu:** Đăng nhập (ADMIN hoặc USER)
+
+**Request Body:** Cùng như `POST /api/price-estimation/estimate`
+
+**Response:** `PriceEstimationResponse` – HTTP 201 (kèm ID đã lưu)
+
+---
+
 ## 5. Lưu ý cho frontend
 
 1. **Token:** Lưu `token` từ `AuthResponse` vào `localStorage` / `sessionStorage` và gửi kèm header `Authorization: Bearer <token>` cho mọi API yêu cầu đăng nhập.
@@ -1497,7 +1592,9 @@ const res = await fetch(`${BASE_URL}/api/cart`, {
 | 19 | GET | `/api/cart` | Có | Xem giỏ hàng hiện tại |
 | 20 | DELETE | `/api/cart/items/{cartItemId}` | Có | Xóa một mục khỏi giỏ hàng |
 | 21 | DELETE | `/api/cart` | Có | Xóa toàn bộ giỏ hàng |
-| 22 | POST | `/api/payments` | Có | Tạo yêu cầu thanh toán |
+| 22 | POST | `/api/price-estimation/estimate` | Có | Tính giá in 3D (chưa lưu) |
+| 23 | POST | `/api/price-estimation` | Có | Tính giá và lưu vào database |
+| 24 | POST | `/api/payments` | Có | Tạo yêu cầu thanh toán |
 | 23 | GET | `/api/payments/vnpay/return` | Không | VNPay return |
 | 24 | GET | `/api/payments/momo/return` | Không | MoMo return |
 | 25 | POST | `/api/payments/momo/ipn` | Không | MoMo IPN |
