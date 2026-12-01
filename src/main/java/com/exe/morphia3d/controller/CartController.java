@@ -1,6 +1,7 @@
 package com.exe.morphia3d.controller;
 
 import com.exe.morphia3d.dto.request.AddToCartRequest;
+import com.exe.morphia3d.dto.request.UpdateCartItemRequest;
 import com.exe.morphia3d.dto.response.CartResponse;
 import com.exe.morphia3d.security.UserPrincipal;
 import com.exe.morphia3d.service.CartService;
@@ -31,6 +32,16 @@ public class CartController {
     public ResponseEntity<CartResponse> getCart(Authentication authentication) {
         Integer userId = currentUserId(authentication);
         CartResponse response = cartService.getCart(userId);
+        return ResponseEntity.ok(response);
+    }
+
+    @PatchMapping("/items/{cartItemId}")
+    public ResponseEntity<CartResponse> updateCartItemQuantity(
+            Authentication authentication,
+            @PathVariable Integer cartItemId,
+            @Valid @RequestBody UpdateCartItemRequest request) {
+        Integer userId = currentUserId(authentication);
+        CartResponse response = cartService.updateCartItemQuantity(userId, cartItemId, request.getQuantity());
         return ResponseEntity.ok(response);
     }
 

@@ -114,6 +114,24 @@ public class CartServiceImpl implements CartService {
     }
 
     @Override
+    public CartResponse updateCartItemQuantity(Integer userId, Integer cartItemId, Integer quantity) {
+        Cart cart = cartRepository.findByUserId(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy giỏ hàng"));
+
+        CartItem item = cartItemRepository.findById(cartItemId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy mục trong giỏ hàng"));
+
+        if (!item.getCart().getId().equals(cart.getId())) {
+            throw new IllegalArgumentException("Mục giỏ hàng không thuộc về người dùng này");
+        }
+
+        item.setQuantity(quantity);
+        cartItemRepository.save(item);
+
+        return getCart(userId);
+    }
+
+    @Override
     public void removeFromCart(Integer userId, Integer cartItemId) {
         Cart cart = cartRepository.findByUserId(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy giỏ hàng"));
