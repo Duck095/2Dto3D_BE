@@ -1311,6 +1311,155 @@ const data = await res.json(); // AIImageTo3DResponse
 
 ---
 
+### 4.8 Giỏ hàng (`/api/cart`)
+
+#### 4.8.1 Thêm sản phẩm vào giỏ hàng
+`POST /api/cart/add`  
+**Yêu cầu:** Đăng nhập (ADMIN hoặc USER)
+
+**Request Body** (`AddToCartRequest`)
+| Trường | Kiểu | Bắt buộc | Mặc định | Mô tả |
+|--------|------|----------|----------|-------|
+| `modelId` | Integer | Có | - | ID mô hình 3D |
+| `estimateId` | Integer | Có | - | ID đánh giá giá (PriceEstimation) |
+| `quantity` | Integer | Không | `1` | Số lượng (tối thiểu 1) |
+
+**Ví dụ request:**
+```json
+{
+  "modelId": 101,
+  "estimateId": 50,
+  "quantity": 2
+}
+```
+
+**Response** (`CartResponse`) – HTTP 201
+| Trường | Kiểu | Mô tả |
+|--------|------|-------|
+| `id` | Integer | ID giỏ hàng |
+| `userId` | Integer | ID người dùng |
+| `items` | List<CartItemResponse> | Danh sách mục trong giỏ |
+| `totalItems` | Integer | Tổng số lượng sản phẩm |
+| `totalAmount` | Double | Tổng tiền |
+| `createdAt` | LocalDateTime | Ngày tạo |
+| `updatedAt` | LocalDateTime | Ngày cập nhật |
+
+`CartItemResponse`:
+| Trường | Kiểu | Mô tả |
+|--------|------|-------|
+| `id` | Integer | ID mục giỏ hàng |
+| `modelId` | Integer | ID mô hình |
+| `modelName` | String | Tên mô hình |
+| `modelSlug` | String | Slug mô hình |
+| `totalPrice` | Double | Giá đơn vị (từ đánh giá giá) |
+| `quantity` | Integer | Số lượng |
+| `addedAt` | LocalDateTime | Thời gian thêm |
+
+**Ví dụ response:**
+```json
+{
+  "id": 1,
+  "userId": 10,
+  "items": [
+    {
+      "id": 5,
+      "modelId": 101,
+      "modelName": "Mô hình túi xách 3D",
+      "modelSlug": "mo-hinh-tui-xach-3d",
+      "totalPrice": 225000.0,
+      "quantity": 2,
+      "addedAt": "2026-12-01T10:30:00"
+    }
+  ],
+  "totalItems": 2,
+  "totalAmount": 450000.0,
+  "createdAt": "2026-12-01T10:30:00",
+  "updatedAt": "2026-12-01T10:30:00"
+}
+```
+
+---
+
+#### 4.8.2 Lấy giỏ hàng hiện tại
+`GET /api/cart`  
+**Yêu cầu:** Đăng nhập (ADMIN hoặc USER)
+
+**Response:** `CartResponse` – HTTP 200 (cùng cấu trúc như trên)
+
+---
+
+#### 4.8.3 Xóa một mục khỏi giỏ hàng
+`DELETE /api/cart/items/{cartItemId}`  
+**Yêu cầu:** Đăng nhập (ADMIN hoặc USER)
+
+**Path Variable:** `cartItemId` (Integer)
+
+**Response:** HTTP 204 No Content (không body)
+
+---
+
+#### 4.8.4 Xóa toàn bộ giỏ hàng
+`DELETE /api/cart`  
+**Yêu cầu:** Đăng nhập (ADMIN hoặc USER)
+
+**Response:** HTTP 204 No Content (không body)
+
+---
+
+### 4.9 Ví dụ gọi API Giỏ hàng (JavaScript / Fetch)
+
+**Thêm sản phẩm vào giỏ:**
+```js
+const res = await fetch(`${BASE_URL}/api/cart/add`, {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${token}`
+  },
+  body: JSON.stringify({
+    modelId: 101,
+    estimateId: 50,
+    quantity: 2
+  })
+});
+const cart = await res.json(); // CartResponse
+```
+
+**Xem giỏ hàng:**
+```js
+const res = await fetch(`${BASE_URL}/api/cart`, {
+  method: 'GET',
+  headers: {
+    'Authorization': `Bearer ${token}`
+  }
+});
+const cart = await res.json(); // CartResponse
+console.log('Tổng tiền:', cart.totalAmount);
+console.log('Số lượng sản phẩm:', cart.totalItems);
+```
+
+**Xóa một mục khỏi giỏ:**
+```js
+const res = await fetch(`${BASE_URL}/api/cart/items/5`, {
+  method: 'DELETE',
+  headers: {
+    'Authorization': `Bearer ${token}`
+  }
+}); // HTTP 204
+```
+
+**Xóa toàn bộ giỏ hàng:**
+```js
+const res = await fetch(`${BASE_URL}/api/cart`, {
+  method: 'DELETE',
+  headers: {
+    'Authorization': `Bearer ${token}`
+  }
+}); // HTTP 204
+```
+
+---
+
 ## 5. Lưu ý cho frontend
 
 1. **Token:** Lưu `token` từ `AuthResponse` vào `localStorage` / `sessionStorage` và gửi kèm header `Authorization: Bearer <token>` cho mọi API yêu cầu đăng nhập.
@@ -1344,26 +1493,30 @@ const data = await res.json(); // AIImageTo3DResponse
 | 15 | POST | `/api/orders/from-cart-item/{cartItemId}` | Có | Tạo đơn từ 1 item |
 | 16 | PATCH | `/api/orders/{id}/status` | Có | Cập nhật trạng thái đơn |
 | 17 | GET | `/api/orders/{id}` | Có | Chi tiết đơn hàng |
-| 18 | POST | `/api/payments` | Có | Tạo yêu cầu thanh toán |
-| 19 | GET | `/api/payments/vnpay/return` | Không | VNPay return |
-| 20 | GET | `/api/payments/momo/return` | Không | MoMo return |
-| 21 | POST | `/api/payments/momo/ipn` | Không | MoMo IPN |
-| 22 | GET | `/api/materials/` | Không | Danh sách vật liệu |
-| 23 | POST | `/api/materials/create` | Không | Tạo vật liệu |
-| 24 | DELETE | `/api/materials/{id}/remove` | Không | Xoá vật liệu |
-| 25 | POST | `/api/materials/colors/{id}` | Không | Thêm màu cho vật liệu |
-| 26 | DELETE | `/api/materials/{id}/remove-color/{colorId}` | Không | Xoá màu vật liệu |
-| 27 | POST | `/api/colors/create` | Không | Tạo màu |
-| 28 | GET | `/api/colors/{colorName}` | Không | Lấy màu theo tên |
-| 29 | PUT | `/api/accounts/{id}/status` | Có | Cập nhật trạng thái TK |
-| 30 | PUT | `/api/accounts/{id}/role` | Có | Cập nhật vai trò TK |
-| 31 | GET | `/api/admin/staff` | Có | Danh sách nhân viên |
-| 32 | POST | `/api/admin/staff` | Có | Tạo hồ sơ NV |
-| 33 | GET | `/api/admin/staff/{id}` | Có | Chi tiết NV |
-| 34 | PATCH | `/api/admin/staff/{id}` | Có | Cập nhật hồ sơ NV |
-| 35 | PATCH | `/api/admin/staff/{id}/status` | Có | Thay đổi trạng thái NV |
-| 36 | GET | `/api/v1/me/staff-profile` | Có | Hồ sơ bản thân |
-| 37 | GET | `/api/v1/me` | Có | Thông tin bản thân |
+| 18 | POST | `/api/cart/add` | Có | Thêm sản phẩm vào giỏ hàng |
+| 19 | GET | `/api/cart` | Có | Xem giỏ hàng hiện tại |
+| 20 | DELETE | `/api/cart/items/{cartItemId}` | Có | Xóa một mục khỏi giỏ hàng |
+| 21 | DELETE | `/api/cart` | Có | Xóa toàn bộ giỏ hàng |
+| 22 | POST | `/api/payments` | Có | Tạo yêu cầu thanh toán |
+| 23 | GET | `/api/payments/vnpay/return` | Không | VNPay return |
+| 24 | GET | `/api/payments/momo/return` | Không | MoMo return |
+| 25 | POST | `/api/payments/momo/ipn` | Không | MoMo IPN |
+| 26 | GET | `/api/materials/` | Không | Danh sách vật liệu |
+| 27 | POST | `/api/materials/create` | Không | Tạo vật liệu |
+| 28 | DELETE | `/api/materials/{id}/remove` | Không | Xoá vật liệu |
+| 29 | POST | `/api/materials/colors/{id}` | Không | Thêm màu cho vật liệu |
+| 30 | DELETE | `/api/materials/{id}/remove-color/{colorId}` | Không | Xoá màu vật liệu |
+| 31 | POST | `/api/colors/create` | Không | Tạo màu |
+| 32 | GET | `/api/colors/{colorName}` | Không | Lấy màu theo tên |
+| 33 | PUT | `/api/accounts/{id}/status` | Có | Cập nhật trạng thái TK |
+| 34 | PUT | `/api/accounts/{id}/role` | Có | Cập nhật vai trò TK |
+| 35 | GET | `/api/admin/staff` | Có | Danh sách nhân viên |
+| 36 | POST | `/api/admin/staff` | Có | Tạo hồ sơ NV |
+| 37 | GET | `/api/admin/staff/{id}` | Có | Chi tiết NV |
+| 38 | PATCH | `/api/admin/staff/{id}` | Có | Cập nhật hồ sơ NV |
+| 39 | PATCH | `/api/admin/staff/{id}/status` | Có | Thay đổi trạng thái NV |
+| 40 | GET | `/api/v1/me/staff-profile` | Có | Hồ sơ bản thân |
+| 41 | GET | `/api/v1/me` | Có | Thông tin bản thân |
 
 ---
 

@@ -103,6 +103,10 @@ public class SecurityConfig {
                         .requestMatchers("/api/orders/**", "/api/payments").hasAnyRole("ADMIN", "USER")
                         .requestMatchers(HttpMethod.POST, "/api/ai-text-to-3d").hasAnyRole("ADMIN", "USER")
                         .requestMatchers(HttpMethod.POST, "/api/ai-image-to-3d").hasAnyRole("ADMIN", "USER")
+                        .requestMatchers(HttpMethod.POST, "/api/cart/add").hasAnyRole("ADMIN", "USER")
+                        .requestMatchers(HttpMethod.GET, "/api/cart").hasAnyRole("ADMIN", "USER")
+                        .requestMatchers(HttpMethod.DELETE, "/api/cart/items/*").hasAnyRole("ADMIN", "USER")
+                        .requestMatchers(HttpMethod.DELETE, "/api/cart").hasAnyRole("ADMIN", "USER")
                         .anyRequest().authenticated())
                 .authenticationProvider(authenticationProvider())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
