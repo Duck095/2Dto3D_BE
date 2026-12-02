@@ -46,7 +46,7 @@ public class SecurityConfig {
         List<String> allowedOrigins = new ArrayList<>(List.of(
                 "http://localhost:3000",
                 "http://localhost:5173",
-                "https://morphia-3-d-fe.vercel.app"
+                "https://morphia3d.vercel.app"
         ));
         if (environment.acceptsProfiles(Profiles.of("dev", "test", "local"))) {
             allowedOrigins.add("http://127.0.0.1:3000");

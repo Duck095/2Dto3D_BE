@@ -187,6 +187,21 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    public OrderResponse getOrderById(Integer id) {
+        Order order = orderRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Order không tồn tại: " + id));
+        List<OrderItem> items = orderItemRepository.findAllByOrderId(id);
+        List<OrderItemResponse> orderItemsResponse = new ArrayList<>();
+        for (OrderItem oi : items) {
+            OrderItemResponse itemResponse = orderItemMapper.toResponse(oi);
+            orderItemsResponse.add(itemResponse);
+        }
+        OrderResponse orderResponse = orderMapper.toResponse(order);
+        orderResponse.setItems(orderItemsResponse);
+        return orderResponse;
+    }
+
+    @Override
     public List<OrderResponse> getAllOrders() {
         List<Order> orders = orderRepository.findAllByOrderByOrderDateDesc();
         List<OrderResponse> orderResponses = new ArrayList<>();

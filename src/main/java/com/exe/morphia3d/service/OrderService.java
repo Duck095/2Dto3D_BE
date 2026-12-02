@@ -12,4 +12,5 @@ public interface OrderService {
     OrderResponse getOrderById(Integer userId, Integer orderId);
     List<OrderResponse> getOrdersByUserId(Integer userId);
     List<OrderResponse> getAllOrders();
+    OrderResponse getOrderById(Integer id);
 }

@@ -40,6 +40,12 @@ public class OrderController {
         return ResponseEntity.ok(orders);
     }
 
+    @GetMapping("/admin/{id}")
+    public ResponseEntity<OrderResponse> getOrderByIdForAdmin(Authentication authentication, @PathVariable Integer id) {
+        OrderResponse orderResponse = orderService.getOrderById(id);
+        return ResponseEntity.ok(orderResponse);
+    }
+
     @PostMapping("/from-cart-item/{cartItemId}")
     public ResponseEntity<OrderResponse> createOrderFromCartItem(
             Authentication authentication,
