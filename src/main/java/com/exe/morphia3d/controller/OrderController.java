@@ -10,6 +10,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/orders")
 @RequiredArgsConstructor
@@ -22,6 +24,20 @@ public class OrderController {
         Integer userId = currentUserId(authentication);
         OrderResponse response = orderService.createOrderFromCart(userId);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @GetMapping
+    public ResponseEntity<List<OrderResponse>> getOrders(Authentication authentication) {
+        Integer userId = currentUserId(authentication);
+        List<OrderResponse> orders = orderService.getOrdersByUserId(userId);
+        return ResponseEntity.ok(orders);
+    }
+
+    @GetMapping("/admin/all")
+    public ResponseEntity<List<OrderResponse>> getAllOrders(Authentication authentication) {
+        Integer userId = currentUserId(authentication);
+        List<OrderResponse> orders = orderService.getAllOrders();
+        return ResponseEntity.ok(orders);
     }
 
     @PostMapping("/from-cart-item/{cartItemId}")

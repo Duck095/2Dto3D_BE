@@ -186,6 +186,40 @@ public class OrderServiceImpl implements OrderService {
         return orderResponse;
     }
 
+    @Override
+    public List<OrderResponse> getAllOrders() {
+        List<Order> orders = orderRepository.findAllByOrderByOrderDateDesc();
+        List<OrderResponse> orderResponses = new ArrayList<>();
+        for (Order order : orders) {
+            OrderResponse orderResponse = orderMapper.toResponse(order);
+            List<OrderItem> items = orderItemRepository.findAllByOrderId(order.getId());
+            List<OrderItemResponse> orderItemsResponse = new ArrayList<>();
+            for (OrderItem oi : items) {
+                orderItemsResponse.add(orderItemMapper.toResponse(oi));
+            }
+            orderResponse.setItems(orderItemsResponse);
+            orderResponses.add(orderResponse);
+        }
+        return orderResponses;
+    }
+
+    @Override
+    public List<OrderResponse> getOrdersByUserId(Integer userId) {
+        List<Order> orders = orderRepository.findByUserIdOrderByOrderDateDesc(userId);
+        List<OrderResponse> orderResponses = new ArrayList<>();
+        for (Order order : orders) {
+            OrderResponse orderResponse = orderMapper.toResponse(order);
+            List<OrderItem> items = orderItemRepository.findAllByOrderId(order.getId());
+            List<OrderItemResponse> orderItemsResponse = new ArrayList<>();
+            for (OrderItem oi : items) {
+                orderItemsResponse.add(orderItemMapper.toResponse(oi));
+            }
+            orderResponse.setItems(orderItemsResponse);
+            orderResponses.add(orderResponse);
+        }
+        return orderResponses;
+    }
+
     private Printer requireSinglePrinter(List<CartItem> cartItems) {
         Printer selected = requirePrinter(cartItems.get(0));
         for (int i = 1; i < cartItems.size(); i++) {
