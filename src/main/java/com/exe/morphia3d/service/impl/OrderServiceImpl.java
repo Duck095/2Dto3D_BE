@@ -48,8 +48,6 @@ public class OrderServiceImpl implements OrderService {
             throw new AccessDeniedException("Không thể thanh toán giỏ hàng của người dùng khác");
         }
 
-        Printer printer = requireSinglePrinter(cartItems);
-
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new EntityNotFoundException("User không tồn tại: " + userId));
 
@@ -58,10 +56,16 @@ public class OrderServiceImpl implements OrderService {
                 .mapToDouble(ci -> ci.getEstimate().getTotalPrice() * ci.getQuantity())
                 .sum();
 
-        // 4. Tạo Order
+        // 4. Lấy printer từ estimate đầu tiên (nếu có)
+        Printer printer = null;
+        if (!cartItems.isEmpty() && cartItems.get(0).getEstimate() != null) {
+            printer = cartItems.get(0).getEstimate().getPrinter();
+        }
+
+        // 5. Tạo Order
         Order order = Order.builder()
                 .user(user)
-                .printer(printer)
+                .printer(printer) // Có thể null
                 .totalAmount(totalAmount)
                 .build();
         OrderResponse orderResponse = orderMapper.toResponse(orderRepository.save(order));
@@ -103,15 +107,19 @@ public class OrderServiceImpl implements OrderService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new EntityNotFoundException("User không tồn tại: " + userId));
 
-        Printer printer = requirePrinter(cartItem);
+        // 3. Lấy printer từ estimate (có thể null)
+        Printer printer = null;
+        if (cartItem.getEstimate() != null) {
+            printer = cartItem.getEstimate().getPrinter();
+        }
 
-        // 3. Tính tổng tiền (chỉ riêng item này)
+        // 4. Tính tổng tiền (chỉ riêng item này)
         double totalAmount = cartItem.getEstimate().getTotalPrice() * cartItem.getQuantity();
 
-        // 4. Tạo Order
+        // 5. Tạo Order
         Order order = Order.builder()
                 .user(user)
-                .printer(printer)
+                .printer(printer) // Có thể null
                 .totalAmount(totalAmount)
                 .build();
         OrderResponse orderResponse = orderMapper.toResponse(orderRepository.save(order));

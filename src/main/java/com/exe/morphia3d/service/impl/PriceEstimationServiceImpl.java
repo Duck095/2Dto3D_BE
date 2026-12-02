@@ -4,9 +4,11 @@ import com.exe.morphia3d.dto.request.PriceEstimationRequest;
 import com.exe.morphia3d.dto.response.PriceEstimationResponse;
 import com.exe.morphia3d.entity.Material;
 import com.exe.morphia3d.entity.Model3d;
+import com.exe.morphia3d.entity.Printer;
 import com.exe.morphia3d.entity.PriceEstimation;
 import com.exe.morphia3d.repository.MaterialRepository;
 import com.exe.morphia3d.repository.Model3dRepository;
+import com.exe.morphia3d.repository.PrinterRepository;
 import com.exe.morphia3d.repository.PriceEstimationRepository;
 import com.exe.morphia3d.service.PriceEstimationService;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +26,7 @@ public class PriceEstimationServiceImpl implements PriceEstimationService {
 
     private final Model3dRepository modelRepository;
     private final MaterialRepository materialRepository;
+    private final PrinterRepository printerRepository;
     private final PriceEstimationRepository estimationRepository;
 
     // Hệ số hao hụt 5%
@@ -41,7 +44,7 @@ public class PriceEstimationServiceImpl implements PriceEstimationService {
 
     // Giá trị cố định theo quy định dịch vụ
     private static final double MACHINE_DEPRECIATION_PER_HOUR = 50000.0; // VNĐ/giờ
-    private static final double ELECTRICITY_COST_PER_HOUR = 750.0; // VNĐ/giờ (3.000 VNĐ/kWh × 0.25 kWh)
+    private static final double ELECTRICITY_COST_PER_HOUR = 750.0; // VNĐ/giờ
 
     @Override
     public PriceEstimationResponse estimatePrice(PriceEstimationRequest request) {
@@ -86,6 +89,7 @@ public class PriceEstimationServiceImpl implements PriceEstimationService {
                 .modelName(model.getName())
                 .modelSlug(model.getSlug())
                 .materialId(request.getMaterialId())
+                .printerId(request.getPrinterId()) // Có thể null
                 .volumeCm3(round(volumeCm3, 2))
                 .weightGram(round(weightGram, 2))
                 .printTimeHours(round(printTimeHours, 2))
@@ -107,9 +111,16 @@ public class PriceEstimationServiceImpl implements PriceEstimationService {
         Material material = materialRepository.findById(response.getMaterialId())
                 .orElseThrow(() -> new IllegalArgumentException("Vật liệu không tồn tại"));
 
+        Printer printer = null;
+        if (response.getPrinterId() != null) {
+            printer = printerRepository.findById(response.getPrinterId())
+                    .orElseThrow(() -> new IllegalArgumentException("Máy in không tồn tại"));
+        }
+
         PriceEstimation estimation = PriceEstimation.builder()
                 .model(model)
                 .material(material)
+                .printer(printer) // Có thể null
                 .materialCost(response.getMaterialCost())
                 .printTimeHours(response.getPrintTimeHours())
                 .laborCost(response.getLaborCost())
@@ -126,6 +137,8 @@ public class PriceEstimationServiceImpl implements PriceEstimationService {
                 .modelSlug(saved.getModel().getSlug())
                 .materialId(saved.getMaterial().getId())
                 .materialName(saved.getMaterial().getName())
+                .printerId(saved.getPrinter() != null ? saved.getPrinter().getId() : null)
+                .printerName(saved.getPrinter() != null ? saved.getPrinter().getName() : null)
                 .volumeCm3(response.getVolumeCm3())
                 .weightGram(response.getWeightGram())
                 .printTimeHours(response.getPrintTimeHours())
